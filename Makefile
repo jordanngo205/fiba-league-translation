@@ -7,7 +7,8 @@ SRC := src
 
 help:
 	@echo "auth    one interactive Synergy login (saves a refresh token)"
-	@echo "scrape  pull senior FIBA + NCAA/WNBA club seasons  [network]"
+	@echo "fetch   download NCAA/WNBA box scores from wehoop  [network]"
+	@echo "scrape  pull senior FIBA competitions  [network]"
 	@echo "fit     fit the translation coefficients"
 	@echo "dash    render docs/index.html from the fit"
 	@echo "check   run the test suite"
@@ -15,6 +16,12 @@ help:
 
 auth:
 	$(PY) $(SRC)/do_auth.py
+
+fetch:
+	$(PY) $(SRC)/fetch_wehoop.py
+
+fetch-offline:
+	$(PY) $(SRC)/fetch_wehoop.py --offline
 
 scrape:
 	$(PY) $(SRC)/scrape_fiba_senior.py

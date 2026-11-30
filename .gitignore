@@ -12,6 +12,11 @@ data/translation/*.json
 !data/translation/matched_pairs.json
 !data/translation/robustness.json
 
+# wehoop release parquets and the merged frame: public data, but large and
+# reproducible in one command (make fetch), so not worth versioning.
+data/translation/raw/
+data/translation/club_games.parquet
+
 # Python
 __pycache__/
 *.py[cod]
