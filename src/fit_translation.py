@@ -49,8 +49,46 @@ SHOOTING = [('free throw', 'freeThrowsMade', 'freeThrowsAttempted'),
 # shot2/shot3 fields, and field goals added nothing those two did not already
 # decompose.
 
+# Counting statistics, as events per 40 minutes. These are rates over an
+# exposure rather than proportions of attempts, so they need their own model:
+# for a count N over t minutes the rate N/t has variance lambda/t, which gives
+# a difference of two rates the variance lambda*(1/t_fiba + 1/t_club). That is
+# the same shape as the proportion case and, importantly, the same discipline --
+# the variance is evaluated at the pooled rate, so a weight depends on minutes
+# played and never on how the sample happened to land.
+#
+# Volume is never compared, only rate. A player's role changes between club and
+# national team and raw totals would absorb that as if it were league quality.
+KIND = {}   # stat label -> 'shooting' | 'rate', set below
+
+RATES = [('off rebounds', 'offReb'), ('def rebounds', 'defReb'),
+         ('assists', 'assists'), ('steals', 'steals'),
+         ('blocks', 'blocks'), ('turnovers', 'turnovers')]
+PER = 40.0
+
+# Shooting coefficients are proportions and are reported in percentage points,
+# so they scale by 100. Rate coefficients are already events per 40 minutes and
+# must not be scaled -- printing them through the percentage path rendered a
+# gap of 0.87 rebounds as -87.1.
+KIND.update({lab: 'shooting' for lab, _, _ in SHOOTING} if False else {})
+
+
+def scale_of(label):
+    return 100.0 if KIND.get(label) == 'shooting' else 1.0
+
+
+def unit_of(label):
+    return 'pts' if KIND.get(label) == 'shooting' else 'per40'
+
+MIN_CLUB_MIN = 200      # club minutes before a rate means anything
+MIN_FIBA_MIN = 40
+
 MIN_CLUB_ATT = 40      # club sample needed before a player's gap means anything
 MIN_FIBA_ATT = 8
+
+
+KIND.update({lab: 'shooting' for lab, _, _ in SHOOTING})
+KIND.update({lab: 'rate' for lab, _ in RATES})
 
 
 def ca_club(c, att):
@@ -300,6 +338,68 @@ def fit(pairs, leagues, min_club=MIN_CLUB_ATT, min_fiba=MIN_FIBA_ATT,
     # DIFFERENCE between two leagues is: the shared offset cancels. That is
     # the number the roster decision needs anyway, since it asks how an NCAA
     # season compares with a WNBA season, not how either compares with FIBA.
+    # ---- rate statistics -------------------------------------------------
+    for label, field in RATES:
+        groups = defaultdict(list)
+        subs, cell = {}, {}
+        for lg in leagues:
+            sub = [(f, c) for l, f, c in pairs if l == lg
+                   and c.get('minutes', 0) >= MIN_CLUB_MIN
+                   and (f.get('secondsPlayed', 0) / 60) >= MIN_FIBA_MIN]
+            if len(sub) >= 3:
+                subs[lg] = sub
+        if not subs:
+            continue
+        # pooled rate for the whole statistic, used only to build the weights
+        tot_e = sum(f[field] + c[field] for sb in subs.values() for f, c in sb)
+        tot_t = sum(f['secondsPlayed'] / 60 + c['minutes']
+                    for sb in subs.values() for f, c in sb)
+        lam = (tot_e / tot_t) if tot_t else 0.01
+
+        for lg, sub in subs.items():
+            for f, c in sub:
+                tf, tc = f['secondsPlayed'] / 60, c['minutes']
+                rf, rc = f[field] / tf, c[field] / tc
+                gap = (rf - rc) * PER
+                var = max(lam * (1 / tf + 1 / tc) * PER * PER, 1e-9)
+                groups[lg].append((gap, var))
+                players.append({'stat': label, 'kind': 'rate', 'league': lg,
+                                'name': c['_name'], 'fiba_name': f['_name'],
+                                'team': c['_team'], 'nation': f['_nation'],
+                                'position': c.get('_position'),
+                                'club_rate': rc * PER, 'fiba_rate': rf * PER,
+                                'club_att': tc, 'fiba_att': tf,
+                                'club_made': c[field], 'fiba_made': f[field],
+                                'gap': gap})
+            ef = sum(f[field] for f, _ in sub)
+            tfm = sum(f['secondsPlayed'] / 60 for f, _ in sub)
+            ec = sum(c[field] for _, c in sub)
+            tcm = sum(c['minutes'] for _, c in sub)
+            cell[lg] = (len(sub), ec / tcm * PER, ef / tfm * PER)
+
+        res = shrink_groups(groups)
+        for lg in sorted(cell):
+            n, cl, fb = cell[lg]
+            r = res.get(lg)
+            if not r:
+                continue
+            shrunk, raw, w = r[0], r[2], r[3] if len(r) > 3 else 1.0
+            se_s = r[4] if len(r) > 4 else 0.0
+            se_r = r[5] if len(r) > 5 else 0.0
+            keep[(label, lg)] = shrunk
+            raws[(label, lg)] = fb - cl
+            ses[(label, lg)] = (se_s, se_r)
+            cells.append({'stat': label, 'kind': 'rate', 'league': lg, 'n': n,
+                          'club': cl, 'fiba': fb, 'raw_gap': fb - cl,
+                          'shrunk': shrunk, 'own_weight': w,
+                          'se_shrunk': se_s, 'se_raw': se_r,
+                          'ci_lo': shrunk - 1.96 * se_s,
+                          'ci_hi': shrunk + 1.96 * se_s,
+                          'is_control': False})
+            if verbose:
+                print(f'{label:13} {lg:6} {n:4} {cl:6.2f}  {fb:6.2f}  '
+                      f'{fb-cl:+7.2f} {shrunk:+7.2f} {w:6.0%}  per40')
+
     offset, diffs = 0.0, []
 
     # The control, averaged across every league present. With two leagues an
@@ -320,7 +420,7 @@ def fit(pairs, leagues, min_club=MIN_CLUB_ATT, min_fiba=MIN_FIBA_ATT,
     # assumption about the control.
     if verbose and len(leagues) > 1:
         print(f"{'statistic':13} {'pair':24} {'diff(raw)':>10} {'95% CI':>18}")
-    for label, _, _ in SHOOTING:
+    for label in [x[0] for x in SHOOTING] + [x[0] for x in RATES]:
         for i, a in enumerate(leagues):
             for b in leagues[i + 1:]:
                 if (label, a) not in raws or (label, b) not in raws:
@@ -329,8 +429,10 @@ def fit(pairs, leagues, min_club=MIN_CLUB_ATT, min_fiba=MIN_FIBA_ATT,
                 sa, sb = ses[(label, a)][1], ses[(label, b)][1]
                 se_d = math.sqrt(sa * sa + sb * sb)
                 lo, hi = d - 1.96 * se_d, d + 1.96 * se_d
+                sc = scale_of(label)
                 diffs.append({
-                    'stat': label, 'a': a, 'b': b,
+                    'stat': label, 'kind': KIND.get(label), 'scale': sc,
+                    'a': a, 'b': b,
                     'pair': f'{L.label(a)} - {L.label(b)}',
                     'diff_raw': d,
                     'diff_shrunk': keep[(label, a)] - keep[(label, b)],
@@ -341,15 +443,16 @@ def fit(pairs, leagues, min_club=MIN_CLUB_ATT, min_fiba=MIN_FIBA_ATT,
                 if verbose:
                     tag = '  <- control' if label == L.CONTROL else ''
                     print(f'{label:13} {L.label(a)[:11]:12}- '
-                          f'{L.label(b)[:11]:11} {100*d:+9.1f} '
-                          f'[{100*lo:+6.1f},{100*hi:+6.1f}]{tag}')
+                          f'{L.label(b)[:11]:11} {sc*d:+9.2f} '
+                          f'[{sc*lo:+6.2f},{sc*hi:+6.2f}] '
+                          f'{unit_of(label):5}{tag}')
 
     # per-league adjusted values, for the leagues themselves rather than pairs
     adjusted = [{'stat': label, 'league': lg,
                  'adj': keep[(label, lg)] - offset,
                  'shrunk': keep[(label, lg)], 'raw': raws[(label, lg)]}
-                for label, _, _ in SHOOTING for lg in leagues
-                if (label, lg) in keep]
+                for label in [x[0] for x in SHOOTING]
+                for lg in leagues if (label, lg) in keep]
 
     return {'fitted_on': date.today().isoformat(),
             'leagues': [{'key': k, 'label': L.label(k)} for k in leagues],
