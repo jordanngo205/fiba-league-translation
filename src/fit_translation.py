@@ -290,9 +290,11 @@ def fit(pairs, leagues, min_club=MIN_CLUB_ATT, min_fiba=MIN_FIBA_ATT,
                 cr, ca = f[made] / f[att], f[att]
                 kr, ka = c[made] / c[att], c[att]
                 gap = cr - kr
-                players.append({'stat': label, 'league': lg,
+                players.append({'stat': label, 'kind': 'shooting',
+                                'league': lg,
                                 'name': c['_name'], 'fiba_name': f['_name'],
                                 'team': c['_team'], 'nation': f['_nation'],
+                                'position': c.get('_position'),
                                 'club_made': c[made], 'club_att': ca_club(c, att),
                                 'club_rate': kr, 'fiba_made': f[made],
                                 'fiba_att': ca, 'fiba_rate': cr, 'gap': gap})
