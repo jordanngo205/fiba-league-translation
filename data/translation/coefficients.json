@@ -56,6 +56,438 @@
    "raw": 0.022581052631578946
   }
  ],
+ "position": [
+  {
+   "stat": "assists",
+   "kind": "rate",
+   "league": "ncaa",
+   "position": "F",
+   "n": 22,
+   "club": 2.6455804830207184,
+   "fiba": 1.8798151001540833,
+   "gap": -0.7657653828666351
+  },
+  {
+   "stat": "assists",
+   "kind": "rate",
+   "league": "ncaa",
+   "position": "G",
+   "n": 38,
+   "club": 4.049541579539971,
+   "fiba": 4.60069848661234,
+   "gap": 0.551156907072369
+  },
+  {
+   "stat": "assists",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "C",
+   "n": 9,
+   "club": 3.2640597166850456,
+   "fiba": 3.248587570621469,
+   "gap": -0.01547214606357672
+  },
+  {
+   "stat": "assists",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "F",
+   "n": 26,
+   "club": 3.1507999741596504,
+   "fiba": 3.428829235280848,
+   "gap": 0.27802926112119764
+  },
+  {
+   "stat": "assists",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "G",
+   "n": 26,
+   "club": 5.507145855768705,
+   "fiba": 5.802469135802469,
+   "gap": 0.29532328003376396
+  },
+  {
+   "stat": "blocks",
+   "kind": "rate",
+   "league": "ncaa",
+   "position": "F",
+   "n": 22,
+   "club": 1.0383719504719873,
+   "fiba": 1.0323574730354392,
+   "gap": -0.006014477436548038
+  },
+  {
+   "stat": "blocks",
+   "kind": "rate",
+   "league": "ncaa",
+   "position": "G",
+   "n": 38,
+   "club": 0.5031365610423034,
+   "fiba": 0.39115250291036086,
+   "gap": -0.11198405813194257
+  },
+  {
+   "stat": "blocks",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "C",
+   "n": 9,
+   "club": 1.4929171261345322,
+   "fiba": 1.3559322033898304,
+   "gap": -0.13698492274470175
+  },
+  {
+   "stat": "blocks",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "F",
+   "n": 26,
+   "club": 0.9474794892224209,
+   "fiba": 0.6947890818858561,
+   "gap": -0.2526904073365648
+  },
+  {
+   "stat": "blocks",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "G",
+   "n": 26,
+   "club": 0.4796758355084235,
+   "fiba": 0.411522633744856,
+   "gap": -0.06815320176356754
+  },
+  {
+   "stat": "def rebounds",
+   "kind": "rate",
+   "league": "ncaa",
+   "position": "F",
+   "n": 22,
+   "club": 6.577172980262351,
+   "fiba": 6.902927580893683,
+   "gap": 0.3257546006313321
+  },
+  {
+   "stat": "def rebounds",
+   "kind": "rate",
+   "league": "ncaa",
+   "position": "G",
+   "n": 38,
+   "club": 4.451664790091684,
+   "fiba": 4.2654249126891735,
+   "gap": -0.18623987740251025
+  },
+  {
+   "stat": "def rebounds",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "C",
+   "n": 9,
+   "club": 7.583340402069726,
+   "fiba": 7.401129943502824,
+   "gap": -0.18221045856690132
+  },
+  {
+   "stat": "def rebounds",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "F",
+   "n": 26,
+   "club": 6.220633519240294,
+   "fiba": 7.0471464019851116,
+   "gap": 0.8265128827448178
+  },
+  {
+   "stat": "def rebounds",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "G",
+   "n": 26,
+   "club": 3.7527150601420045,
+   "fiba": 4.362139917695473,
+   "gap": 0.6094248575534689
+  },
+  {
+   "stat": "free throw",
+   "kind": "shooting",
+   "league": "ncaa",
+   "position": "F",
+   "n": 14,
+   "club": 0.7394886363636364,
+   "fiba": 0.6524822695035462,
+   "gap": -0.08700636686009022
+  },
+  {
+   "stat": "free throw",
+   "kind": "shooting",
+   "league": "ncaa",
+   "position": "G",
+   "n": 16,
+   "club": 0.8076706147772138,
+   "fiba": 0.7962962962962963,
+   "gap": -0.011374318480917522
+  },
+  {
+   "stat": "free throw",
+   "kind": "shooting",
+   "league": "wnba",
+   "position": "F",
+   "n": 18,
+   "club": 0.7772476142641889,
+   "fiba": 0.7387173396674585,
+   "gap": -0.03853027459673042
+  },
+  {
+   "stat": "free throw",
+   "kind": "shooting",
+   "league": "wnba",
+   "position": "G",
+   "n": 15,
+   "club": 0.8429794964962367,
+   "fiba": 0.8319672131147541,
+   "gap": -0.011012283381482635
+  },
+  {
+   "stat": "off rebounds",
+   "kind": "rate",
+   "league": "ncaa",
+   "position": "F",
+   "n": 22,
+   "club": 3.4522496015692044,
+   "fiba": 3.6363636363636367,
+   "gap": 0.18411403479443234
+  },
+  {
+   "stat": "off rebounds",
+   "kind": "rate",
+   "league": "ncaa",
+   "position": "G",
+   "n": 38,
+   "club": 1.4019623612674923,
+   "fiba": 1.3690337601862632,
+   "gap": -0.03292860108122908
+  },
+  {
+   "stat": "off rebounds",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "C",
+   "n": 9,
+   "club": 3.1283399779455423,
+   "fiba": 3.1073446327683616,
+   "gap": -0.020995345177180713
+  },
+  {
+   "stat": "off rebounds",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "F",
+   "n": 26,
+   "club": 2.3704214130364565,
+   "fiba": 2.508459282652831,
+   "gap": 0.13803786961637465
+  },
+  {
+   "stat": "off rebounds",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "G",
+   "n": 26,
+   "club": 0.7914286235785861,
+   "fiba": 1.1008230452674896,
+   "gap": 0.3093944216889035
+  },
+  {
+   "stat": "steals",
+   "kind": "rate",
+   "league": "ncaa",
+   "position": "F",
+   "n": 22,
+   "club": 1.7432879735196762,
+   "fiba": 1.7257318952234209,
+   "gap": -0.017556078296255384
+  },
+  {
+   "stat": "steals",
+   "kind": "rate",
+   "league": "ncaa",
+   "position": "G",
+   "n": 38,
+   "club": 2.1959144281807945,
+   "fiba": 2.19790454016298,
+   "gap": 0.0019901119821854607
+  },
+  {
+   "stat": "steals",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "C",
+   "n": 9,
+   "club": 1.2045126813130884,
+   "fiba": 1.4124293785310735,
+   "gap": 0.2079166972179851
+  },
+  {
+   "stat": "steals",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "F",
+   "n": 26,
+   "club": 1.608992441697711,
+   "fiba": 1.7234378524701106,
+   "gap": 0.11444541077239956
+  },
+  {
+   "stat": "steals",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "G",
+   "n": 26,
+   "club": 1.5215288298318943,
+   "fiba": 2.0267489711934155,
+   "gap": 0.5052201413615212
+  },
+  {
+   "stat": "three point",
+   "kind": "shooting",
+   "league": "ncaa",
+   "position": "F",
+   "n": 9,
+   "club": 0.3408736349453978,
+   "fiba": 0.3282442748091603,
+   "gap": -0.0126293601362375
+  },
+  {
+   "stat": "three point",
+   "kind": "shooting",
+   "league": "ncaa",
+   "position": "G",
+   "n": 28,
+   "club": 0.3474509803921569,
+   "fiba": 0.3293310463121784,
+   "gap": -0.018119934079978472
+  },
+  {
+   "stat": "three point",
+   "kind": "shooting",
+   "league": "wnba",
+   "position": "F",
+   "n": 17,
+   "club": 0.36494688922610014,
+   "fiba": 0.35185185185185186,
+   "gap": -0.013095037374248275
+  },
+  {
+   "stat": "three point",
+   "kind": "shooting",
+   "league": "wnba",
+   "position": "G",
+   "n": 21,
+   "club": 0.3375532714966157,
+   "fiba": 0.3803680981595092,
+   "gap": 0.042814826662893546
+  },
+  {
+   "stat": "turnovers",
+   "kind": "rate",
+   "league": "ncaa",
+   "position": "F",
+   "n": 22,
+   "club": 3.151894078705406,
+   "fiba": 2.8505392912172574,
+   "gap": -0.3013547874881488
+  },
+  {
+   "stat": "turnovers",
+   "kind": "rate",
+   "league": "ncaa",
+   "position": "G",
+   "n": 38,
+   "club": 3.2298536271513587,
+   "fiba": 3.3061699650756693,
+   "gap": 0.07631633792431058
+  },
+  {
+   "stat": "turnovers",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "C",
+   "n": 9,
+   "club": 2.704215794384596,
+   "fiba": 2.4858757062146895,
+   "gap": -0.21834008816990647
+  },
+  {
+   "stat": "turnovers",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "F",
+   "n": 26,
+   "club": 2.4324382523310146,
+   "fiba": 2.4543198736747125,
+   "gap": 0.021881621343697866
+  },
+  {
+   "stat": "turnovers",
+   "kind": "rate",
+   "league": "wnba",
+   "position": "G",
+   "n": 26,
+   "club": 3.1160676802891194,
+   "fiba": 3.0349794238683128,
+   "gap": -0.08108825642080664
+  },
+  {
+   "stat": "two point",
+   "kind": "shooting",
+   "league": "ncaa",
+   "position": "F",
+   "n": 19,
+   "club": 0.5262583143055694,
+   "fiba": 0.48013245033112584,
+   "gap": -0.046125863974443515
+  },
+  {
+   "stat": "two point",
+   "kind": "shooting",
+   "league": "ncaa",
+   "position": "G",
+   "n": 30,
+   "club": 0.4940194920259894,
+   "fiba": 0.40718562874251496,
+   "gap": -0.08683386328347442
+  },
+  {
+   "stat": "two point",
+   "kind": "shooting",
+   "league": "wnba",
+   "position": "C",
+   "n": 8,
+   "club": 0.5360255665310866,
+   "fiba": 0.5200945626477541,
+   "gap": -0.015931003883332462
+  },
+  {
+   "stat": "two point",
+   "kind": "shooting",
+   "league": "wnba",
+   "position": "F",
+   "n": 21,
+   "club": 0.5129688374696771,
+   "fiba": 0.5556818181818182,
+   "gap": 0.042712980712141024
+  },
+  {
+   "stat": "two point",
+   "kind": "shooting",
+   "league": "wnba",
+   "position": "G",
+   "n": 23,
+   "club": 0.5084678617411112,
+   "fiba": 0.5115919629057187,
+   "gap": 0.0031241011646074845
+  }
+ ],
  "competitions": [
   {
    "competition": "FIBA Eurobasket Qualifications ( W )",

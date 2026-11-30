@@ -149,6 +149,13 @@ input[type=search], select { font:inherit; font-size:13px; padding:7px 11px;
   display:block }
 .lb-val { text-align:right; font-variant-numeric:tabular-nums;
   color:var(--ink-2); font-weight:600 }
+.t-sub2 { font-size:12px; color:var(--ink-2); font-weight:600;
+  text-transform:capitalize; margin-top:1px }
+.dg-t { fill:var(--ink-1); font-size:14px; font-weight:650 }
+.dg-s { fill:var(--ink-2); font-size:12px }
+.eq { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px;
+  background:var(--page); border:1px solid var(--ring); border-radius:8px;
+  padding:9px 12px; margin-bottom:8px; color:var(--ink-1) }
 .note { font-size:13px; color:var(--ink-3); margin-top:10px; max-width:68ch }
 ul { max-width:68ch; color:var(--ink-2); padding-left:20px }
 li { margin-bottom:7px }
@@ -166,94 +173,64 @@ a { color:var(--s-ncaa) }
 <header>
   <h1>How much of a club season survives the jump to FIBA?</h1>
   <p class="lede">Translation coefficients for NCAA and WNBA, measured against
-  senior international competition as a common reference frame. One coefficient
-  per shooting statistic per league.</p>
+  senior international competition as a common reference frame. Shooting and
+  counting statistics, split by position.</p>
   <div class="meta">153 players matched across both environments
   (79 NCAA, 74 WNBA) ·
   senior FIBA 2025&ndash;2026 · fitted 2026-11-30</div>
 </header>
 
 <section>
-  <h2>The headline</h2>
-  <h3>Each league minus the WNBA, in percentage points</h3>
-  <p>How much more a player's rate falls when she arrives from that league
-  rather than from the WNBA. This difference is the quantity the data
-  actually identifies, for the reason set out under <em>the control</em>
-  below.</p>
-  <div class="tiles"><div class="tile ctl" style="border-left-color:var(--s-ncaa)">
-      <div class="t-stat">free throw &middot; NCAA</div>
-      <div class="t-val">-0.6</div>
-      <div class="t-ci">95% CI -5.2 to +4.1 pts</div>
-      <div class="t-verdict">control — passes</div>
-    </div><div class="tile sig" style="border-left-color:var(--s-ncaa)">
-      <div class="t-stat">two point &middot; NCAA</div>
-      <div class="t-val">-10.2</div>
-      <div class="t-ci">95% CI -13.8 to -6.6 pts</div>
-      <div class="t-verdict">excludes zero</div>
+  <h2>The answer</h2>
+  <h3>What each league is worth once a player reaches FIBA</h3>
+  <div class="tiles"><div class="tile sig" style="border-left-color:var(--s-ncaa)">
+      <div class="t-stat">NCAA &rarr; FIBA</div>
+      <div class="t-sub2">two point</div>
+      <div class="t-val">-8.3</div>
+      <div class="t-ci">-10.9 to -5.7 pts</div>
+    </div><div class="tile ns" style="border-left-color:var(--s-wnba)">
+      <div class="t-stat">WNBA &rarr; FIBA</div>
+      <div class="t-sub2">two point</div>
+      <div class="t-val">+1.9</div>
+      <div class="t-ci">-0.5 to +4.3 pts</div>
     </div><div class="tile ns" style="border-left-color:var(--s-ncaa)">
-      <div class="t-stat">three point &middot; NCAA</div>
-      <div class="t-val">-4.0</div>
-      <div class="t-ci">95% CI -8.7 to +0.7 pts</div>
-      <div class="t-verdict">not distinguishable from zero</div>
+      <div class="t-stat">NCAA &rarr; FIBA</div>
+      <div class="t-sub2">three point</div>
+      <div class="t-val">-1.7</div>
+      <div class="t-ci">-5.4 to +1.9 pts</div>
+    </div><div class="tile ns" style="border-left-color:var(--s-wnba)">
+      <div class="t-stat">WNBA &rarr; FIBA</div>
+      <div class="t-sub2">three point</div>
+      <div class="t-val">+2.3</div>
+      <div class="t-ci">-0.7 to +5.2 pts</div>
     </div><div class="tile ns" style="border-left-color:var(--s-ncaa)">
-      <div class="t-stat">off rebounds &middot; NCAA</div>
-      <div class="t-val">-0.20</div>
-      <div class="t-ci">95% CI -0.49 to +0.08 per 40 min</div>
-      <div class="t-verdict">not distinguishable from zero</div>
-    </div><div class="tile sig" style="border-left-color:var(--s-ncaa)">
-      <div class="t-stat">def rebounds &middot; NCAA</div>
-      <div class="t-val">-0.87</div>
-      <div class="t-ci">95% CI -1.34 to -0.40 per 40 min</div>
-      <div class="t-verdict">excludes zero</div>
+      <div class="t-stat">NCAA &rarr; FIBA</div>
+      <div class="t-sub2">def rebounds</div>
+      <div class="t-val">-0.01</div>
+      <div class="t-ci">-0.36 to +0.34 per 40 min</div>
+    </div><div class="tile sig" style="border-left-color:var(--s-wnba)">
+      <div class="t-stat">WNBA &rarr; FIBA</div>
+      <div class="t-sub2">def rebounds</div>
+      <div class="t-val">+0.86</div>
+      <div class="t-ci">+0.55 to +1.17 per 40 min</div>
     </div><div class="tile ns" style="border-left-color:var(--s-ncaa)">
-      <div class="t-stat">assists &middot; NCAA</div>
-      <div class="t-val">-0.06</div>
-      <div class="t-ci">95% CI -0.47 to +0.35 per 40 min</div>
-      <div class="t-verdict">not distinguishable from zero</div>
-    </div><div class="tile sig" style="border-left-color:var(--s-ncaa)">
-      <div class="t-stat">steals &middot; NCAA</div>
-      <div class="t-val">-0.29</div>
-      <div class="t-ci">95% CI -0.56 to -0.02 per 40 min</div>
-      <div class="t-verdict">excludes zero</div>
-    </div><div class="tile ns" style="border-left-color:var(--s-ncaa)">
-      <div class="t-stat">blocks &middot; NCAA</div>
-      <div class="t-val">-0.00</div>
-      <div class="t-ci">95% CI -0.18 to +0.18 per 40 min</div>
-      <div class="t-verdict">not distinguishable from zero</div>
-    </div><div class="tile ns" style="border-left-color:var(--s-ncaa)">
-      <div class="t-stat">turnovers &middot; NCAA</div>
-      <div class="t-val">+0.04</div>
-      <div class="t-ci">95% CI -0.32 to +0.39 per 40 min</div>
-      <div class="t-verdict">not distinguishable from zero</div>
+      <div class="t-stat">NCAA &rarr; FIBA</div>
+      <div class="t-sub2">steals</div>
+      <div class="t-val">-0.02</div>
+      <div class="t-ci">-0.22 to +0.19 per 40 min</div>
+    </div><div class="tile sig" style="border-left-color:var(--s-wnba)">
+      <div class="t-stat">WNBA &rarr; FIBA</div>
+      <div class="t-sub2">steals</div>
+      <div class="t-val">+0.27</div>
+      <div class="t-ci">+0.09 to +0.46 per 40 min</div>
     </div></div>
-  <p class="note">A negative figure means that league's production overstates a
-  player relative to the same production in the WNBA.</p>
-</section>
-
-<section>
-  <h2>The control</h2>
-  <h3>Free throws should have shown nothing. They showed &minus;3.</h3>
-  <p>Nobody guards a free throw: same rim, same distance, no defender. If the
-  method were measuring league difficulty, the free-throw coefficient would come
-  out near zero. It did not. It came out at
-  <strong>-4.5</strong> for the NCAA; <strong>-3.9</strong> for the WNBA &mdash; a drop of about three points in each.</p>
-  <p>That cannot be league difficulty. It is a flat cost of playing FIBA at
-  all: travel, unfamiliar teammates, a different ball, compressed schedules.
-  And because it is common to every league, it sits on every absolute gap
-  alike.</p>
-  <p><strong>So absolute club&rarr;FIBA gaps are not interpretable as league
-  strength. The difference between two leagues is, because the shared offset
-  cancels.</strong> On that scale the control passes: every pairwise control
-  difference is 0.6 points or less.</p>
-  <p class="note">Estimated FIBA environment offset: -2.7 points.
-  Worth its own scepticism &mdash; the control's interval spans
-  9 points, so it could not have detected an offset difference the
-  size of the three-point effect. It bounds the method loosely, not tightly.</p>
+  <p class="note">Change in a player's own rate moving from that league to
+  senior FIBA competition. Solid border: interval excludes zero.</p>
 </section>
 
 <section>
   <h2>Per league</h2>
-  <h3>Club&rarr;FIBA gap, after shrinkage</h3>
+  <h3>Shooting &mdash; percentage points</h3>
   <div class="legend"><span class="lg-item"><span class="sw" style="background:var(--s-ncaa)"></span>NCAA</span><span class="lg-item"><span class="sw" style="background:var(--s-wnba)"></span>WNBA</span></div>
   <div class="card"><svg class="chart" viewBox="0 0 720 298" role="img" aria-label="Coefficient estimates with 95 percent intervals">
 <line class="grid" x1="175.4" y1="28" x2="175.4" y2="280"/>
@@ -315,12 +292,253 @@ a { color:var(--s-ncaa) }
 <text class="row-val" x="620" y="254">+2.4  [+0.2, +4.7]</text>
 <rect class="hit" x="136" y="234" width="476" height="32" data-tip="three point · WNBA — +2.4  [+0.2, +4.7] pts · club 34.6% → FIBA 36.8%"/>
 </svg></div>
-  <p class="note">Shrunk toward the across-league mean in proportion to
-  precision. <strong>Own weight</strong> is how much of each estimate is the
-  league's own data rather than the pooled mean; at 0% the leagues are
-  indistinguishable on that statistic, which is an answer rather than a
-  failure. A hollow marker means the interval covers zero. These are absolute
-  gaps, so they carry the environment offset.</p>
+  <h3 style="margin-top:30px">Counting &mdash; per 40 minutes</h3>
+  <div class="card"><svg class="chart" viewBox="0 0 720 550" role="img" aria-label="Coefficient estimates with 95 percent intervals">
+<line class="grid" x1="207.8" y1="28" x2="207.8" y2="532"/>
+<text class="tick" x="207.8" y="546" text-anchor="middle">-1.00</text>
+<line class="grid" x1="348.3" y1="28" x2="348.3" y2="532"/>
+<text class="tick" x="348.3" y="546" text-anchor="middle">+0.00</text>
+<line class="grid" x1="488.7" y1="28" x2="488.7" y2="532"/>
+<text class="tick" x="488.7" y="546" text-anchor="middle">+1.00</text>
+<line class="zero" x1="348.3" y1="22" x2="348.3" y2="532"/>
+<text class="zero-lab" x="348.3" y="14" text-anchor="middle">no change</text>
+<text class="row-lab" x="124" y="44" text-anchor="end">off rebounds · NCAA</text>
+<text class="row-sub" x="124" y="57" text-anchor="end">n=64 · own weight 79%</text>
+<line class="ci" x1="339.9" y1="40" x2="388.4" y2="40" stroke="var(--s-ncaa)"/>
+<line class="cap" x1="339.9" y1="35" x2="339.9" y2="45" stroke="var(--s-ncaa)"/>
+<line class="cap" x1="388.4" y1="35" x2="388.4" y2="45" stroke="var(--s-ncaa)"/>
+<circle class="dot" cx="364.2" cy="40" r="6.5" fill="var(--surface)" stroke="var(--s-ncaa)"/>
+<text class="row-val" x="596" y="44">+0.11  [-0.06, +0.29]</text>
+<rect class="hit" x="136" y="24" width="452" height="32" data-tip="off rebounds · NCAA — +0.11  [-0.06, +0.29] per 40 · club 2.24 → FIBA 2.38 per 40"/>
+<text class="row-lab" x="124" y="86" text-anchor="end">off rebounds · WNBA</text>
+<text class="row-sub" x="124" y="99" text-anchor="end">n=61 · own weight 83%</text>
+<line class="ci" x1="379.9" y1="82" x2="425.0" y2="82" stroke="var(--s-wnba)"/>
+<line class="cap" x1="379.9" y1="77" x2="379.9" y2="87" stroke="var(--s-wnba)"/>
+<line class="cap" x1="425.0" y1="77" x2="425.0" y2="87" stroke="var(--s-wnba)"/>
+<circle class="dot" cx="402.5" cy="82" r="6.5" fill="var(--s-wnba)" stroke="var(--s-wnba)"/>
+<text class="row-val" x="596" y="86">+0.39  [+0.23, +0.55]</text>
+<rect class="hit" x="136" y="66" width="452" height="32" data-tip="off rebounds · WNBA — +0.39  [+0.23, +0.55] per 40 · club 1.68 → FIBA 2.03 per 40"/>
+<text class="row-lab" x="124" y="128" text-anchor="end">def rebounds · NCAA</text>
+<text class="row-sub" x="124" y="141" text-anchor="end">n=64 · own weight 96%</text>
+<line class="ci" x1="291.1" y1="124" x2="385.8" y2="124" stroke="var(--s-ncaa)"/>
+<line class="cap" x1="291.1" y1="119" x2="291.1" y2="129" stroke="var(--s-ncaa)"/>
+<line class="cap" x1="385.8" y1="119" x2="385.8" y2="129" stroke="var(--s-ncaa)"/>
+<circle class="dot" cx="338.5" cy="124" r="6.5" fill="var(--surface)" stroke="var(--s-ncaa)"/>
+<text class="row-val" x="596" y="128">-0.07  [-0.41, +0.27]</text>
+<rect class="hit" x="136" y="108" width="452" height="32" data-tip="def rebounds · NCAA — -0.07  [-0.41, +0.27] per 40 · club 5.37 → FIBA 5.36 per 40"/>
+<text class="row-lab" x="124" y="170" text-anchor="end">def rebounds · WNBA</text>
+<text class="row-sub" x="124" y="183" text-anchor="end">n=61 · own weight 96%</text>
+<line class="ci" x1="459.0" y1="166" x2="544.3" y2="166" stroke="var(--s-wnba)"/>
+<line class="cap" x1="459.0" y1="161" x2="459.0" y2="171" stroke="var(--s-wnba)"/>
+<line class="cap" x1="544.3" y1="161" x2="544.3" y2="171" stroke="var(--s-wnba)"/>
+<circle class="dot" cx="501.6" cy="166" r="6.5" fill="var(--s-wnba)" stroke="var(--s-wnba)"/>
+<text class="row-val" x="596" y="170">+1.09  [+0.79, +1.40]</text>
+<rect class="hit" x="136" y="150" width="452" height="32" data-tip="def rebounds · WNBA — +1.09  [+0.79, +1.40] per 40 · club 5.17 → FIBA 6.03 per 40"/>
+<text class="row-lab" x="124" y="212" text-anchor="end">assists · NCAA</text>
+<text class="row-sub" x="124" y="225" text-anchor="end">n=64 · own weight 52%</text>
+<line class="ci" x1="348.9" y1="208" x2="401.0" y2="208" stroke="var(--s-ncaa)"/>
+<line class="cap" x1="348.9" y1="203" x2="348.9" y2="213" stroke="var(--s-ncaa)"/>
+<line class="cap" x1="401.0" y1="203" x2="401.0" y2="213" stroke="var(--s-ncaa)"/>
+<circle class="dot" cx="374.9" cy="208" r="6.5" fill="var(--s-ncaa)" stroke="var(--s-ncaa)"/>
+<text class="row-val" x="596" y="212">+0.19  [+0.00, +0.38]</text>
+<rect class="hit" x="136" y="192" width="452" height="32" data-tip="assists · NCAA — +0.19  [+0.00, +0.38] per 40 · club 3.51 → FIBA 3.50 per 40"/>
+<text class="row-lab" x="124" y="254" text-anchor="end">assists · WNBA</text>
+<text class="row-sub" x="124" y="267" text-anchor="end">n=61 · own weight 57%</text>
+<line class="ci" x1="373.4" y1="250" x2="423.4" y2="250" stroke="var(--s-wnba)"/>
+<line class="cap" x1="373.4" y1="245" x2="373.4" y2="255" stroke="var(--s-wnba)"/>
+<line class="cap" x1="423.4" y1="245" x2="423.4" y2="255" stroke="var(--s-wnba)"/>
+<circle class="dot" cx="398.4" cy="250" r="6.5" fill="var(--s-wnba)" stroke="var(--s-wnba)"/>
+<text class="row-val" x="596" y="254">+0.36  [+0.18, +0.54]</text>
+<rect class="hit" x="136" y="234" width="452" height="32" data-tip="assists · WNBA — +0.36  [+0.18, +0.54] per 40 · club 4.30 → FIBA 4.35 per 40"/>
+<text class="row-lab" x="124" y="296" text-anchor="end">steals · NCAA</text>
+<text class="row-sub" x="124" y="309" text-anchor="end">n=64 · own weight 63%</text>
+<line class="ci" x1="350.7" y1="292" x2="389.3" y2="292" stroke="var(--s-ncaa)"/>
+<line class="cap" x1="350.7" y1="287" x2="350.7" y2="297" stroke="var(--s-ncaa)"/>
+<line class="cap" x1="389.3" y1="287" x2="389.3" y2="297" stroke="var(--s-ncaa)"/>
+<circle class="dot" cx="370.0" cy="292" r="6.5" fill="var(--s-ncaa)" stroke="var(--s-ncaa)"/>
+<text class="row-val" x="596" y="296">+0.15  [+0.02, +0.29]</text>
+<rect class="hit" x="136" y="276" width="452" height="32" data-tip="steals · NCAA — +0.15  [+0.02, +0.29] per 40 · club 2.01 → FIBA 1.99 per 40"/>
+<text class="row-lab" x="124" y="338" text-anchor="end">steals · WNBA</text>
+<text class="row-sub" x="124" y="351" text-anchor="end">n=61 · own weight 68%</text>
+<line class="ci" x1="373.4" y1="334" x2="410.2" y2="334" stroke="var(--s-wnba)"/>
+<line class="cap" x1="373.4" y1="329" x2="373.4" y2="339" stroke="var(--s-wnba)"/>
+<line class="cap" x1="410.2" y1="329" x2="410.2" y2="339" stroke="var(--s-wnba)"/>
+<circle class="dot" cx="391.8" cy="334" r="6.5" fill="var(--s-wnba)" stroke="var(--s-wnba)"/>
+<text class="row-val" x="596" y="338">+0.31  [+0.18, +0.44]</text>
+<rect class="hit" x="136" y="318" width="452" height="32" data-tip="steals · WNBA — +0.31  [+0.18, +0.44] per 40 · club 1.52 → FIBA 1.80 per 40"/>
+<text class="row-lab" x="124" y="380" text-anchor="end">blocks · NCAA</text>
+<text class="row-sub" x="124" y="393" text-anchor="end">n=64 · own weight 63%</text>
+<line class="ci" x1="315.2" y1="376" x2="340.6" y2="376" stroke="var(--s-ncaa)"/>
+<line class="cap" x1="315.2" y1="371" x2="315.2" y2="381" stroke="var(--s-ncaa)"/>
+<line class="cap" x1="340.6" y1="371" x2="340.6" y2="381" stroke="var(--s-ncaa)"/>
+<circle class="dot" cx="327.9" cy="376" r="6.5" fill="var(--s-ncaa)" stroke="var(--s-ncaa)"/>
+<text class="row-val" x="596" y="380">-0.15  [-0.24, -0.05]</text>
+<rect class="hit" x="136" y="360" width="452" height="32" data-tip="blocks · NCAA — -0.15  [-0.24, -0.05] per 40 · club 0.76 → FIBA 0.66 per 40"/>
+<text class="row-lab" x="124" y="422" text-anchor="end">blocks · WNBA</text>
+<text class="row-sub" x="124" y="435" text-anchor="end">n=61 · own weight 68%</text>
+<line class="ci" x1="330.0" y1="418" x2="354.2" y2="418" stroke="var(--s-wnba)"/>
+<line class="cap" x1="330.0" y1="413" x2="330.0" y2="423" stroke="var(--s-wnba)"/>
+<line class="cap" x1="354.2" y1="413" x2="354.2" y2="423" stroke="var(--s-wnba)"/>
+<circle class="dot" cx="342.1" cy="418" r="6.5" fill="var(--surface)" stroke="var(--s-wnba)"/>
+<text class="row-val" x="596" y="422">-0.04  [-0.13, +0.04]</text>
+<rect class="hit" x="136" y="402" width="452" height="32" data-tip="blocks · WNBA — -0.04  [-0.13, +0.04] per 40 · club 0.78 → FIBA 0.68 per 40"/>
+<text class="row-lab" x="124" y="464" text-anchor="end">turnovers · NCAA</text>
+<text class="row-sub" x="124" y="477" text-anchor="end">n=64 · own weight 0%</text>
+<line class="ci" x1="321.2" y1="460" x2="370.7" y2="460" stroke="var(--s-ncaa)"/>
+<line class="cap" x1="321.2" y1="455" x2="321.2" y2="465" stroke="var(--s-ncaa)"/>
+<line class="cap" x1="370.7" y1="455" x2="370.7" y2="465" stroke="var(--s-ncaa)"/>
+<circle class="dot" cx="346.0" cy="460" r="6.5" fill="var(--surface)" stroke="var(--s-ncaa)"/>
+<text class="row-val" x="596" y="464">-0.02  [-0.19, +0.16]</text>
+<rect class="hit" x="136" y="444" width="452" height="32" data-tip="turnovers · NCAA — -0.02  [-0.19, +0.16] per 40 · club 3.21 → FIBA 3.15 per 40"/>
+<text class="row-lab" x="124" y="506" text-anchor="end">turnovers · WNBA</text>
+<text class="row-sub" x="124" y="519" text-anchor="end">n=61 · own weight 0%</text>
+<line class="ci" x1="321.2" y1="502" x2="370.7" y2="502" stroke="var(--s-wnba)"/>
+<line class="cap" x1="321.2" y1="497" x2="321.2" y2="507" stroke="var(--s-wnba)"/>
+<line class="cap" x1="370.7" y1="497" x2="370.7" y2="507" stroke="var(--s-wnba)"/>
+<circle class="dot" cx="346.0" cy="502" r="6.5" fill="var(--surface)" stroke="var(--s-wnba)"/>
+<text class="row-val" x="596" y="506">-0.02  [-0.19, +0.16]</text>
+<rect class="hit" x="136" y="486" width="452" height="32" data-tip="turnovers · WNBA — -0.02  [-0.19, +0.16] per 40 · club 2.79 → FIBA 2.69 per 40"/>
+</svg></div>
+  <p class="note">Each league against FIBA, not against each other. Hollow
+  markers cover zero. Shrunk toward the across-league mean by precision;
+  <strong>own weight</strong> is how much is the league's own data.</p>
+</section>
+
+<section>
+  <h2>By position</h2>
+  <h3>Two-point shooting</h3>
+  <div class="legend"><span class="lg-item"><span class="sw" style="background:var(--s-ncaa)"></span>NCAA</span><span class="lg-item"><span class="sw" style="background:var(--s-wnba)"></span>WNBA</span></div>
+  <div class="card"><svg class="chart" viewBox="0 0 720 276" role="img" aria-label="Club to FIBA gap by position">
+<line class="grid" x1="54.0" y1="16" x2="54.0" y2="248"/>
+<text class="tick" x="54.0" y="264" text-anchor="middle">-10.9</text>
+<line class="grid" x1="203.0" y1="16" x2="203.0" y2="248"/>
+<text class="tick" x="203.0" y="264" text-anchor="middle">-5.4</text>
+<line class="grid" x1="352.0" y1="16" x2="352.0" y2="248"/>
+<text class="tick" x="352.0" y="264" text-anchor="middle">+0.0</text>
+<line class="grid" x1="501.0" y1="16" x2="501.0" y2="248"/>
+<text class="tick" x="501.0" y="264" text-anchor="middle">+5.4</text>
+<line class="grid" x1="650.0" y1="16" x2="650.0" y2="248"/>
+<text class="tick" x="650.0" y="264" text-anchor="middle">+10.9</text>
+<line class="zero" x1="352.0" y1="12" x2="352.0" y2="248"/>
+<text class="row-lab" x="44" y="46.0" text-anchor="end">G &middot; NCAA</text>
+<text class="row-sub" x="44" y="59.0" text-anchor="end">n=30</text>
+<rect x="113.6" y="35.0" width="238.4" height="18" rx="4" fill="var(--s-ncaa)" data-tip="NCAA G: club 49.4 to FIBA 40.7, 30 players"/>
+<text class="row-val" x="658" y="48.0">-8.7</text>
+<text class="row-lab" x="44" y="90.0" text-anchor="end">G &middot; WNBA</text>
+<text class="row-sub" x="44" y="103.0" text-anchor="end">n=23</text>
+<rect x="352.0" y="79.0" width="8.6" height="18" rx="4" fill="var(--s-wnba)" data-tip="WNBA G: club 50.8 to FIBA 51.2, 23 players"/>
+<text class="row-val" x="658" y="92.0">+0.3</text>
+<text class="row-lab" x="44" y="134.0" text-anchor="end">F &middot; NCAA</text>
+<text class="row-sub" x="44" y="147.0" text-anchor="end">n=19</text>
+<rect x="225.4" y="123.0" width="126.6" height="18" rx="4" fill="var(--s-ncaa)" data-tip="NCAA F: club 52.6 to FIBA 48.0, 19 players"/>
+<text class="row-val" x="658" y="136.0">-4.6</text>
+<text class="row-lab" x="44" y="178.0" text-anchor="end">F &middot; WNBA</text>
+<text class="row-sub" x="44" y="191.0" text-anchor="end">n=21</text>
+<rect x="352.0" y="167.0" width="117.3" height="18" rx="4" fill="var(--s-wnba)" data-tip="WNBA F: club 51.3 to FIBA 55.6, 21 players"/>
+<text class="row-val" x="658" y="180.0">+4.3</text>
+<text class="row-lab" x="44" y="222.0" text-anchor="end">C &middot; WNBA</text>
+<text class="row-sub" x="44" y="235.0" text-anchor="end">n=8</text>
+<rect x="308.3" y="211.0" width="43.7" height="18" rx="4" fill="var(--s-wnba)" data-tip="WNBA C: club 53.6 to FIBA 52.0, 8 players"/>
+<text class="row-val" x="658" y="224.0">-1.6</text>
+</svg></div>
+  <h3 style="margin-top:26px">Defensive rebounds, per 40</h3>
+  <div class="card"><svg class="chart" viewBox="0 0 720 276" role="img" aria-label="Club to FIBA gap by position">
+<line class="grid" x1="54.0" y1="16" x2="54.0" y2="248"/>
+<text class="tick" x="54.0" y="264" text-anchor="middle">-1.03</text>
+<line class="grid" x1="203.0" y1="16" x2="203.0" y2="248"/>
+<text class="tick" x="203.0" y="264" text-anchor="middle">-0.52</text>
+<line class="grid" x1="352.0" y1="16" x2="352.0" y2="248"/>
+<text class="tick" x="352.0" y="264" text-anchor="middle">+0.00</text>
+<line class="grid" x1="501.0" y1="16" x2="501.0" y2="248"/>
+<text class="tick" x="501.0" y="264" text-anchor="middle">+0.52</text>
+<line class="grid" x1="650.0" y1="16" x2="650.0" y2="248"/>
+<text class="tick" x="650.0" y="264" text-anchor="middle">+1.03</text>
+<line class="zero" x1="352.0" y1="12" x2="352.0" y2="248"/>
+<text class="row-lab" x="44" y="46.0" text-anchor="end">G &middot; NCAA</text>
+<text class="row-sub" x="44" y="59.0" text-anchor="end">n=38</text>
+<rect x="298.3" y="35.0" width="53.7" height="18" rx="4" fill="var(--s-ncaa)" data-tip="NCAA G: club 4.45 to FIBA 4.27, 38 players"/>
+<text class="row-val" x="658" y="48.0">-0.19</text>
+<text class="row-lab" x="44" y="90.0" text-anchor="end">G &middot; WNBA</text>
+<text class="row-sub" x="44" y="103.0" text-anchor="end">n=26</text>
+<rect x="352.0" y="79.0" width="175.8" height="18" rx="4" fill="var(--s-wnba)" data-tip="WNBA G: club 3.75 to FIBA 4.36, 26 players"/>
+<text class="row-val" x="658" y="92.0">+0.61</text>
+<text class="row-lab" x="44" y="134.0" text-anchor="end">F &middot; NCAA</text>
+<text class="row-sub" x="44" y="147.0" text-anchor="end">n=22</text>
+<rect x="352.0" y="123.0" width="94.0" height="18" rx="4" fill="var(--s-ncaa)" data-tip="NCAA F: club 6.58 to FIBA 6.90, 22 players"/>
+<text class="row-val" x="658" y="136.0">+0.33</text>
+<text class="row-lab" x="44" y="178.0" text-anchor="end">F &middot; WNBA</text>
+<text class="row-sub" x="44" y="191.0" text-anchor="end">n=26</text>
+<rect x="352.0" y="167.0" width="238.4" height="18" rx="4" fill="var(--s-wnba)" data-tip="WNBA F: club 6.22 to FIBA 7.05, 26 players"/>
+<text class="row-val" x="658" y="180.0">+0.83</text>
+<text class="row-lab" x="44" y="222.0" text-anchor="end">C &middot; WNBA</text>
+<text class="row-sub" x="44" y="235.0" text-anchor="end">n=9</text>
+<rect x="299.4" y="211.0" width="52.6" height="18" rx="4" fill="var(--s-wnba)" data-tip="WNBA C: club 7.58 to FIBA 7.40, 9 players"/>
+<text class="row-val" x="658" y="224.0">-0.18</text>
+</svg></div>
+  <p class="note">Pooled, not shrunk, and drawn without intervals &mdash; cells
+  run as low as eight players. A breakdown, not a second set of coefficients.
+  <strong>The free-throw control fails for NCAA forwards</strong>
+  (&minus;8.7 on 14 players), so position splits are suggestive only.</p>
+</section>
+
+<section>
+  <h2>Method</h2>
+  <h3>Two levels</h3>
+  <div class="card"><svg class="chart" viewBox="0 0 720 232" role="img" aria-label="Two-level model">
+<rect x="12" y="18" width="696" height="60" rx="10" style="fill:var(--surface);stroke:var(--ring);stroke-width:1"/>
+<text x="34" y="44" class="dg-t">One player</text>
+<text x="34" y="63" class="dg-s">club rate vs FIBA rate</text>
+<text x="686" y="55" class="dg-s" text-anchor="end">weighted by her sample size</text>
+<path d="M360.0 78 l0 12 m-5 -5 l5 5 l5 -5" stroke="var(--axis)" stroke-width="2" fill="none"/>
+<rect x="12" y="96" width="696" height="60" rx="10" style="fill:var(--surface);stroke:var(--ring);stroke-width:1"/>
+<text x="34" y="122" class="dg-t">One league</text>
+<text x="34" y="141" class="dg-s">her gap pooled with the rest</text>
+<text x="686" y="133" class="dg-s" text-anchor="end">inverse-variance weighted</text>
+<path d="M360.0 156 l0 12 m-5 -5 l5 5 l5 -5" stroke="var(--axis)" stroke-width="2" fill="none"/>
+<rect x="12" y="174" width="696" height="60" rx="10" style="fill:var(--surface);stroke:var(--ring);stroke-width:1"/>
+<text x="34" y="200" class="dg-t">All leagues</text>
+<text x="34" y="219" class="dg-s">league coefficients shrunk together</text>
+<text x="686" y="211" class="dg-s" text-anchor="end">random effects, DerSimonian-Laird</text>
+</svg></div>
+  <div class="row2" style="margin-top:18px">
+    <div>
+      <h4>Variance</h4>
+      <div class="eq">shooting&nbsp; p&#772;(1&minus;p&#772;)&nbsp;(1/n<sub>club</sub> + 1/n<sub>FIBA</sub>)</div>
+      <div class="eq">rates&nbsp; &lambda;&#772;&nbsp;(1/t<sub>club</sub> + 1/t<sub>FIBA</sub>)</div>
+      <p class="note">Both evaluated at the <em>pooled</em> rate, never the
+      player's own: an 8-for-8 line has zero variance and would dominate.</p>
+    </div>
+    <div>
+      <h4>Error</h4>
+      <div class="eq">SE = &radic;( w&sup2;v + (1&minus;w)&sup2;var<sub>&mu;</sub> )</div>
+      <div class="eq">CI = &plusmn;1.96 &times; SE&nbsp;&nbsp;&nbsp;w = &tau;&sup2;/(&tau;&sup2;+v)</div>
+      <p class="note">Approximate: treats the two components as independent and
+      ignores uncertainty in &tau;&sup2;. With two leagues &tau;&sup2; has one
+      degree of freedom and is barely identified &mdash; a third league is what
+      fixes that.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>The control</h2>
+  <h3>Free throws should have shown nothing. They showed &minus;3.</h3>
+  <p>Nobody guards a free throw: same rim, same distance, no defender. If the
+  method were measuring league difficulty, the free-throw coefficient would come
+  out near zero. It did not. It came out at
+  <strong>-4.5</strong> for the NCAA; <strong>-3.9</strong> for the WNBA &mdash; a drop of about three points in each.</p>
+  <p>That cannot be league difficulty. It is a flat cost of playing FIBA at
+  all: travel, unfamiliar teammates, a different ball, compressed schedules.
+  And because it is common to every league, it sits on every absolute gap
+  alike.</p>
+  <p><strong>So absolute club&rarr;FIBA gaps are not interpretable as league
+  strength. The difference between two leagues is, because the shared offset
+  cancels.</strong> On that scale the control passes: every pairwise control
+  difference is 0.6 points or less.</p>
+  <p class="note">Estimated FIBA environment offset: -2.7 points.
+  Worth its own scepticism &mdash; the control's interval spans
+  9 points, so it could not have detected an offset difference the
+  size of the three-point effect. It bounds the method loosely, not tightly.</p>
 </section>
 
 <section>
@@ -1649,186 +1867,6 @@ a { color:var(--s-ncaa) }
   their club. The spread is the real story: individual gaps run to &plusmn;30
   points, and the coefficient is the centre of that cloud, not a description of
   any one player.</p>
-</section>
-
-<section>
-  <h2>Counting stats</h2>
-  <h3>Rebounds, assists, steals &mdash; per 40 minutes</h3>
-  <div class="legend"><span class="lg-item"><span class="sw" style="background:var(--s-ncaa)"></span>NCAA</span><span class="lg-item"><span class="sw" style="background:var(--s-wnba)"></span>WNBA</span></div>
-  <div class="card"><svg class="chart" viewBox="0 0 720 550" role="img" aria-label="Coefficient estimates with 95 percent intervals">
-<line class="grid" x1="207.8" y1="28" x2="207.8" y2="532"/>
-<text class="tick" x="207.8" y="546" text-anchor="middle">-1.00</text>
-<line class="grid" x1="348.3" y1="28" x2="348.3" y2="532"/>
-<text class="tick" x="348.3" y="546" text-anchor="middle">+0.00</text>
-<line class="grid" x1="488.7" y1="28" x2="488.7" y2="532"/>
-<text class="tick" x="488.7" y="546" text-anchor="middle">+1.00</text>
-<line class="zero" x1="348.3" y1="22" x2="348.3" y2="532"/>
-<text class="zero-lab" x="348.3" y="14" text-anchor="middle">no change</text>
-<text class="row-lab" x="124" y="44" text-anchor="end">off rebounds · NCAA</text>
-<text class="row-sub" x="124" y="57" text-anchor="end">n=64 · own weight 79%</text>
-<line class="ci" x1="339.9" y1="40" x2="388.4" y2="40" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="339.9" y1="35" x2="339.9" y2="45" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="388.4" y1="35" x2="388.4" y2="45" stroke="var(--s-ncaa)"/>
-<circle class="dot" cx="364.2" cy="40" r="6.5" fill="var(--surface)" stroke="var(--s-ncaa)"/>
-<text class="row-val" x="596" y="44">+0.11  [-0.06, +0.29]</text>
-<rect class="hit" x="136" y="24" width="452" height="32" data-tip="off rebounds · NCAA — +0.11  [-0.06, +0.29] per 40 · club 2.24 → FIBA 2.38 per 40"/>
-<text class="row-lab" x="124" y="86" text-anchor="end">off rebounds · WNBA</text>
-<text class="row-sub" x="124" y="99" text-anchor="end">n=61 · own weight 83%</text>
-<line class="ci" x1="379.9" y1="82" x2="425.0" y2="82" stroke="var(--s-wnba)"/>
-<line class="cap" x1="379.9" y1="77" x2="379.9" y2="87" stroke="var(--s-wnba)"/>
-<line class="cap" x1="425.0" y1="77" x2="425.0" y2="87" stroke="var(--s-wnba)"/>
-<circle class="dot" cx="402.5" cy="82" r="6.5" fill="var(--s-wnba)" stroke="var(--s-wnba)"/>
-<text class="row-val" x="596" y="86">+0.39  [+0.23, +0.55]</text>
-<rect class="hit" x="136" y="66" width="452" height="32" data-tip="off rebounds · WNBA — +0.39  [+0.23, +0.55] per 40 · club 1.68 → FIBA 2.03 per 40"/>
-<text class="row-lab" x="124" y="128" text-anchor="end">def rebounds · NCAA</text>
-<text class="row-sub" x="124" y="141" text-anchor="end">n=64 · own weight 96%</text>
-<line class="ci" x1="291.1" y1="124" x2="385.8" y2="124" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="291.1" y1="119" x2="291.1" y2="129" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="385.8" y1="119" x2="385.8" y2="129" stroke="var(--s-ncaa)"/>
-<circle class="dot" cx="338.5" cy="124" r="6.5" fill="var(--surface)" stroke="var(--s-ncaa)"/>
-<text class="row-val" x="596" y="128">-0.07  [-0.41, +0.27]</text>
-<rect class="hit" x="136" y="108" width="452" height="32" data-tip="def rebounds · NCAA — -0.07  [-0.41, +0.27] per 40 · club 5.37 → FIBA 5.36 per 40"/>
-<text class="row-lab" x="124" y="170" text-anchor="end">def rebounds · WNBA</text>
-<text class="row-sub" x="124" y="183" text-anchor="end">n=61 · own weight 96%</text>
-<line class="ci" x1="459.0" y1="166" x2="544.3" y2="166" stroke="var(--s-wnba)"/>
-<line class="cap" x1="459.0" y1="161" x2="459.0" y2="171" stroke="var(--s-wnba)"/>
-<line class="cap" x1="544.3" y1="161" x2="544.3" y2="171" stroke="var(--s-wnba)"/>
-<circle class="dot" cx="501.6" cy="166" r="6.5" fill="var(--s-wnba)" stroke="var(--s-wnba)"/>
-<text class="row-val" x="596" y="170">+1.09  [+0.79, +1.40]</text>
-<rect class="hit" x="136" y="150" width="452" height="32" data-tip="def rebounds · WNBA — +1.09  [+0.79, +1.40] per 40 · club 5.17 → FIBA 6.03 per 40"/>
-<text class="row-lab" x="124" y="212" text-anchor="end">assists · NCAA</text>
-<text class="row-sub" x="124" y="225" text-anchor="end">n=64 · own weight 52%</text>
-<line class="ci" x1="348.9" y1="208" x2="401.0" y2="208" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="348.9" y1="203" x2="348.9" y2="213" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="401.0" y1="203" x2="401.0" y2="213" stroke="var(--s-ncaa)"/>
-<circle class="dot" cx="374.9" cy="208" r="6.5" fill="var(--s-ncaa)" stroke="var(--s-ncaa)"/>
-<text class="row-val" x="596" y="212">+0.19  [+0.00, +0.38]</text>
-<rect class="hit" x="136" y="192" width="452" height="32" data-tip="assists · NCAA — +0.19  [+0.00, +0.38] per 40 · club 3.51 → FIBA 3.50 per 40"/>
-<text class="row-lab" x="124" y="254" text-anchor="end">assists · WNBA</text>
-<text class="row-sub" x="124" y="267" text-anchor="end">n=61 · own weight 57%</text>
-<line class="ci" x1="373.4" y1="250" x2="423.4" y2="250" stroke="var(--s-wnba)"/>
-<line class="cap" x1="373.4" y1="245" x2="373.4" y2="255" stroke="var(--s-wnba)"/>
-<line class="cap" x1="423.4" y1="245" x2="423.4" y2="255" stroke="var(--s-wnba)"/>
-<circle class="dot" cx="398.4" cy="250" r="6.5" fill="var(--s-wnba)" stroke="var(--s-wnba)"/>
-<text class="row-val" x="596" y="254">+0.36  [+0.18, +0.54]</text>
-<rect class="hit" x="136" y="234" width="452" height="32" data-tip="assists · WNBA — +0.36  [+0.18, +0.54] per 40 · club 4.30 → FIBA 4.35 per 40"/>
-<text class="row-lab" x="124" y="296" text-anchor="end">steals · NCAA</text>
-<text class="row-sub" x="124" y="309" text-anchor="end">n=64 · own weight 63%</text>
-<line class="ci" x1="350.7" y1="292" x2="389.3" y2="292" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="350.7" y1="287" x2="350.7" y2="297" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="389.3" y1="287" x2="389.3" y2="297" stroke="var(--s-ncaa)"/>
-<circle class="dot" cx="370.0" cy="292" r="6.5" fill="var(--s-ncaa)" stroke="var(--s-ncaa)"/>
-<text class="row-val" x="596" y="296">+0.15  [+0.02, +0.29]</text>
-<rect class="hit" x="136" y="276" width="452" height="32" data-tip="steals · NCAA — +0.15  [+0.02, +0.29] per 40 · club 2.01 → FIBA 1.99 per 40"/>
-<text class="row-lab" x="124" y="338" text-anchor="end">steals · WNBA</text>
-<text class="row-sub" x="124" y="351" text-anchor="end">n=61 · own weight 68%</text>
-<line class="ci" x1="373.4" y1="334" x2="410.2" y2="334" stroke="var(--s-wnba)"/>
-<line class="cap" x1="373.4" y1="329" x2="373.4" y2="339" stroke="var(--s-wnba)"/>
-<line class="cap" x1="410.2" y1="329" x2="410.2" y2="339" stroke="var(--s-wnba)"/>
-<circle class="dot" cx="391.8" cy="334" r="6.5" fill="var(--s-wnba)" stroke="var(--s-wnba)"/>
-<text class="row-val" x="596" y="338">+0.31  [+0.18, +0.44]</text>
-<rect class="hit" x="136" y="318" width="452" height="32" data-tip="steals · WNBA — +0.31  [+0.18, +0.44] per 40 · club 1.52 → FIBA 1.80 per 40"/>
-<text class="row-lab" x="124" y="380" text-anchor="end">blocks · NCAA</text>
-<text class="row-sub" x="124" y="393" text-anchor="end">n=64 · own weight 63%</text>
-<line class="ci" x1="315.2" y1="376" x2="340.6" y2="376" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="315.2" y1="371" x2="315.2" y2="381" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="340.6" y1="371" x2="340.6" y2="381" stroke="var(--s-ncaa)"/>
-<circle class="dot" cx="327.9" cy="376" r="6.5" fill="var(--s-ncaa)" stroke="var(--s-ncaa)"/>
-<text class="row-val" x="596" y="380">-0.15  [-0.24, -0.05]</text>
-<rect class="hit" x="136" y="360" width="452" height="32" data-tip="blocks · NCAA — -0.15  [-0.24, -0.05] per 40 · club 0.76 → FIBA 0.66 per 40"/>
-<text class="row-lab" x="124" y="422" text-anchor="end">blocks · WNBA</text>
-<text class="row-sub" x="124" y="435" text-anchor="end">n=61 · own weight 68%</text>
-<line class="ci" x1="330.0" y1="418" x2="354.2" y2="418" stroke="var(--s-wnba)"/>
-<line class="cap" x1="330.0" y1="413" x2="330.0" y2="423" stroke="var(--s-wnba)"/>
-<line class="cap" x1="354.2" y1="413" x2="354.2" y2="423" stroke="var(--s-wnba)"/>
-<circle class="dot" cx="342.1" cy="418" r="6.5" fill="var(--surface)" stroke="var(--s-wnba)"/>
-<text class="row-val" x="596" y="422">-0.04  [-0.13, +0.04]</text>
-<rect class="hit" x="136" y="402" width="452" height="32" data-tip="blocks · WNBA — -0.04  [-0.13, +0.04] per 40 · club 0.78 → FIBA 0.68 per 40"/>
-<text class="row-lab" x="124" y="464" text-anchor="end">turnovers · NCAA</text>
-<text class="row-sub" x="124" y="477" text-anchor="end">n=64 · own weight 0%</text>
-<line class="ci" x1="321.2" y1="460" x2="370.7" y2="460" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="321.2" y1="455" x2="321.2" y2="465" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="370.7" y1="455" x2="370.7" y2="465" stroke="var(--s-ncaa)"/>
-<circle class="dot" cx="346.0" cy="460" r="6.5" fill="var(--surface)" stroke="var(--s-ncaa)"/>
-<text class="row-val" x="596" y="464">-0.02  [-0.19, +0.16]</text>
-<rect class="hit" x="136" y="444" width="452" height="32" data-tip="turnovers · NCAA — -0.02  [-0.19, +0.16] per 40 · club 3.21 → FIBA 3.15 per 40"/>
-<text class="row-lab" x="124" y="506" text-anchor="end">turnovers · WNBA</text>
-<text class="row-sub" x="124" y="519" text-anchor="end">n=61 · own weight 0%</text>
-<line class="ci" x1="321.2" y1="502" x2="370.7" y2="502" stroke="var(--s-wnba)"/>
-<line class="cap" x1="321.2" y1="497" x2="321.2" y2="507" stroke="var(--s-wnba)"/>
-<line class="cap" x1="370.7" y1="497" x2="370.7" y2="507" stroke="var(--s-wnba)"/>
-<circle class="dot" cx="346.0" cy="502" r="6.5" fill="var(--surface)" stroke="var(--s-wnba)"/>
-<text class="row-val" x="596" y="506">-0.02  [-0.19, +0.16]</text>
-<rect class="hit" x="136" y="486" width="452" height="32" data-tip="turnovers · WNBA — -0.02  [-0.19, +0.16] per 40 · club 2.79 → FIBA 2.69 per 40"/>
-</svg></div>
-  <h3 style="margin-top:28px">League difference</h3>
-  <div class="card"><svg class="chart" viewBox="0 0 720 298" role="img" aria-label="Coefficient estimates with 95 percent intervals">
-<line class="grid" x1="161.5" y1="28" x2="161.5" y2="280"/>
-<text class="tick" x="161.5" y="294" text-anchor="middle">-1.50</text>
-<line class="grid" x1="252.6" y1="28" x2="252.6" y2="280"/>
-<text class="tick" x="252.6" y="294" text-anchor="middle">-1.00</text>
-<line class="grid" x1="343.8" y1="28" x2="343.8" y2="280"/>
-<text class="tick" x="343.8" y="294" text-anchor="middle">-0.50</text>
-<line class="grid" x1="434.9" y1="28" x2="434.9" y2="280"/>
-<text class="tick" x="434.9" y="294" text-anchor="middle">+0.00</text>
-<line class="grid" x1="526.0" y1="28" x2="526.0" y2="280"/>
-<text class="tick" x="526.0" y="294" text-anchor="middle">+0.50</text>
-<line class="zero" x1="434.9" y1="22" x2="434.9" y2="280"/>
-<text class="zero-lab" x="434.9" y="14" text-anchor="middle">no change</text>
-<text class="row-lab" x="124" y="44" text-anchor="end">off rebounds</text>
-<text class="row-sub" x="124" y="57" text-anchor="end">NCAA − WNBA</text>
-<line class="ci" x1="345.2" y1="40" x2="450.0" y2="40" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="345.2" y1="35" x2="345.2" y2="45" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="450.0" y1="35" x2="450.0" y2="45" stroke="var(--s-ncaa)"/>
-<circle class="dot" cx="397.6" cy="40" r="6.5" fill="var(--surface)" stroke="var(--s-ncaa)"/>
-<text class="row-val" x="596" y="44">-0.20  [-0.49, +0.08]</text>
-<rect class="hit" x="136" y="24" width="452" height="32" data-tip="off rebounds — -0.20  [-0.49, +0.08] per 40 · interval covers zero"/>
-<text class="row-lab" x="124" y="86" text-anchor="end">def rebounds</text>
-<text class="row-sub" x="124" y="99" text-anchor="end">NCAA − WNBA</text>
-<line class="ci" x1="190.0" y1="82" x2="362.2" y2="82" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="190.0" y1="77" x2="190.0" y2="87" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="362.2" y1="77" x2="362.2" y2="87" stroke="var(--s-ncaa)"/>
-<circle class="dot" cx="276.1" cy="82" r="6.5" fill="var(--s-ncaa)" stroke="var(--s-ncaa)"/>
-<text class="row-val" x="596" y="86">-0.87  [-1.34, -0.40]</text>
-<rect class="hit" x="136" y="66" width="452" height="32" data-tip="def rebounds — -0.87  [-1.34, -0.40] per 40 · interval excludes zero"/>
-<text class="row-lab" x="124" y="128" text-anchor="end">assists</text>
-<text class="row-sub" x="124" y="141" text-anchor="end">NCAA − WNBA</text>
-<line class="ci" x1="349.4" y1="124" x2="497.9" y2="124" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="349.4" y1="119" x2="349.4" y2="129" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="497.9" y1="119" x2="497.9" y2="129" stroke="var(--s-ncaa)"/>
-<circle class="dot" cx="423.7" cy="124" r="6.5" fill="var(--surface)" stroke="var(--s-ncaa)"/>
-<text class="row-val" x="596" y="128">-0.06  [-0.47, +0.35]</text>
-<rect class="hit" x="136" y="108" width="452" height="32" data-tip="assists — -0.06  [-0.47, +0.35] per 40 · interval covers zero"/>
-<text class="row-lab" x="124" y="170" text-anchor="end">steals</text>
-<text class="row-sub" x="124" y="183" text-anchor="end">NCAA − WNBA</text>
-<line class="ci" x1="332.1" y1="166" x2="431.3" y2="166" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="332.1" y1="161" x2="332.1" y2="171" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="431.3" y1="161" x2="431.3" y2="171" stroke="var(--s-ncaa)"/>
-<circle class="dot" cx="381.7" cy="166" r="6.5" fill="var(--s-ncaa)" stroke="var(--s-ncaa)"/>
-<text class="row-val" x="596" y="170">-0.29  [-0.56, -0.02]</text>
-<rect class="hit" x="136" y="150" width="452" height="32" data-tip="steals — -0.29  [-0.56, -0.02] per 40 · interval excludes zero"/>
-<text class="row-lab" x="124" y="212" text-anchor="end">blocks</text>
-<text class="row-sub" x="124" y="225" text-anchor="end">NCAA − WNBA</text>
-<line class="ci" x1="401.7" y1="208" x2="467.0" y2="208" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="401.7" y1="203" x2="401.7" y2="213" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="467.0" y1="203" x2="467.0" y2="213" stroke="var(--s-ncaa)"/>
-<circle class="dot" cx="434.4" cy="208" r="6.5" fill="var(--surface)" stroke="var(--s-ncaa)"/>
-<text class="row-val" x="596" y="212">-0.00  [-0.18, +0.18]</text>
-<rect class="hit" x="136" y="192" width="452" height="32" data-tip="blocks — -0.00  [-0.18, +0.18] per 40 · interval covers zero"/>
-<text class="row-lab" x="124" y="254" text-anchor="end">turnovers</text>
-<text class="row-sub" x="124" y="267" text-anchor="end">NCAA − WNBA</text>
-<line class="ci" x1="377.4" y1="250" x2="506.6" y2="250" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="377.4" y1="245" x2="377.4" y2="255" stroke="var(--s-ncaa)"/>
-<line class="cap" x1="506.6" y1="245" x2="506.6" y2="255" stroke="var(--s-ncaa)"/>
-<circle class="dot" cx="442.0" cy="250" r="6.5" fill="var(--surface)" stroke="var(--s-ncaa)"/>
-<text class="row-val" x="596" y="254">+0.04  [-0.32, +0.39]</text>
-<rect class="hit" x="136" y="234" width="452" height="32" data-tip="turnovers — +0.04  [-0.32, +0.39] per 40 · interval covers zero"/>
-</svg></div>
-  <p class="note">Events per 40 minutes, so a value of &minus;0.87 means that
-  many fewer per 40. Rates use their own model: for a count over minutes
-  played, variance is the rate divided by exposure, so a weight depends on
-  minutes and never on how the sample landed. Plotted apart from the shooting
-  coefficients because the two carry different units.</p>
 </section>
 
 <section>

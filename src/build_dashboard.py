@@ -278,6 +278,96 @@ def leaderboard(rows, n=10):
             f'{block(worst, "Translated worst")}</div>')
 
 
+# --------------------------------------------------------------------------
+# position split: grouped bars, one group per position
+# --------------------------------------------------------------------------
+def position_bars(rows, keys, width=720, kind='shooting'):
+    """Club-to-FIBA gap by position, grouped by league.
+
+    Pooled rather than shrunk and drawn without intervals, because these cells
+    hold as few as eight players. They are a breakdown, not a second set of
+    coefficients, and the note under the chart says so.
+    """
+    if not rows:
+        return ''
+    POS = ['G', 'F', 'C']
+    # Only combinations that exist, so a league with nobody at a position does
+    # not leave a blank row where a bar should be.
+    present = [(pos, lg) for pos in POS for lg in keys
+               if any(q['position'] == pos and q['league'] == lg for q in rows)]
+    if not present:
+        return ''
+    dec = 1 if kind == 'shooting' else 2
+    mult = 100.0 if kind == 'shooting' else 1.0
+    vals = [r['gap'] * mult for r in rows]
+    lim = max(1e-6, max(abs(min(vals)), abs(max(vals)))) * 1.25
+    pad_l, pad_t, pad_b, gh = 54, 22, 34, 44
+    h = pad_t + len(present) * gh + pad_b
+    iw = width - pad_l - 70
+
+    def x(v):
+        return pad_l + (v + lim) / (2 * lim) * iw
+
+    o = [f'<svg class="chart" viewBox="0 0 {width} {h}" role="img" '
+         f'aria-label="Club to FIBA gap by position">']
+    for t in (-lim, -lim / 2, 0, lim / 2, lim):
+        o.append(f'<line class="grid" x1="{x(t):.1f}" y1="{pad_t - 6}" '
+                 f'x2="{x(t):.1f}" y2="{h - pad_b + 6}"/>')
+        o.append(f'<text class="tick" x="{x(t):.1f}" y="{h - pad_b + 22}" '
+                 f'text-anchor="middle">{t:+.{dec}f}</text>')
+    o.append(f'<line class="zero" x1="{x(0):.1f}" y1="{pad_t - 10}" '
+             f'x2="{x(0):.1f}" y2="{h - pad_b + 6}"/>')
+
+    for i, (pos, lg) in enumerate(present):
+        r = next(q for q in rows
+                 if q['position'] == pos and q['league'] == lg)
+        cy = pad_t + i * gh + gh / 2
+        v = r['gap'] * mult
+        x0, x1 = (x(0), x(v)) if v >= 0 else (x(v), x(0))
+        o.append(f'<text class="row-lab" x="{pad_l - 10}" y="{cy + 2}" '
+                 f'text-anchor="end">{esc(pos)} &middot; {esc(L.label(lg))}</text>')
+        o.append(f'<text class="row-sub" x="{pad_l - 10}" y="{cy + 15}" '
+                 f'text-anchor="end">n={r["n"]}</text>')
+        o.append(f'<rect x="{x0:.1f}" y="{cy - 9}" width="{max(2, x1-x0):.1f}" '
+                 f'height="18" rx="4" fill="var(--s-{lg})" '
+                 f'data-tip="{esc(L.label(lg))} {pos}: club '
+                 f'{r["club"]*mult:.{dec}f} to FIBA {r["fiba"]*mult:.{dec}f}, '
+                 f'{r["n"]} players"/>')
+        o.append(f'<text class="row-val" x="{width - 62}" y="{cy + 4}">'
+                 f'{v:+.{dec}f}</text>')
+    o.append('</svg>')
+    return '\n'.join(o)
+
+
+# --------------------------------------------------------------------------
+# how the estimate is built, as a picture rather than a paragraph
+# --------------------------------------------------------------------------
+def model_diagram(width=720):
+    box = ('fill:var(--surface);stroke:var(--ring);stroke-width:1')
+    o = [f'<svg class="chart" viewBox="0 0 {width} 232" role="img" '
+         f'aria-label="Two-level model">']
+    rows = [
+        (18, 'One player', 'club rate vs FIBA rate',
+         'weighted by her sample size'),
+        (96, 'One league', 'her gap pooled with the rest',
+         'inverse-variance weighted'),
+        (174, 'All leagues', 'league coefficients shrunk together',
+         'random effects, DerSimonian-Laird'),
+    ]
+    for y, title, mid, sub in rows:
+        o.append(f'<rect x="12" y="{y}" width="{width-24}" height="60" rx="10" '
+                 f'style="{box}"/>')
+        o.append(f'<text x="34" y="{y+26}" class="dg-t">{esc(title)}</text>')
+        o.append(f'<text x="34" y="{y+45}" class="dg-s">{esc(mid)}</text>')
+        o.append(f'<text x="{width-34}" y="{y+37}" class="dg-s" '
+                 f'text-anchor="end">{esc(sub)}</text>')
+        if y < 170:
+            o.append(f'<path d="M{width/2} {y+60} l0 12 m-5 -5 l5 5 l5 -5" '
+                     f'stroke="var(--axis)" stroke-width="2" fill="none"/>')
+    o.append('</svg>')
+    return '\n'.join(o)
+
+
 def legend(keys):
     items = ''.join(
         f'<span class="lg-item"><span class="sw" style="background:'
@@ -449,6 +539,38 @@ def main():
     by_lg = co['matched']['by_league']
     built = co.get('fitted_on') or 'unknown'
     ref_label = L.label(ref)
+    pos_rows = co.get('position', [])
+    pos_shoot = position_bars([r for r in pos_rows
+                               if r['stat'] == 'two point'], keys, kind='shooting')
+    pos_reb = position_bars([r for r in pos_rows
+                             if r['stat'] == 'def rebounds'], keys, kind='rate')
+
+    # per-league absolute gaps, as hero figures
+    def cellv(stat, lg):
+        c = cells.get((stat, lg))
+        if not c:
+            return None
+        f = sc(stat)
+        return (c['raw_gap'] * f,
+                (c['raw_gap'] - 1.96 * c['se_raw']) * f,
+                (c['raw_gap'] + 1.96 * c['se_raw']) * f, kd(stat))
+
+    hero = []
+    for stat in ('two point', 'three point', 'def rebounds', 'steals'):
+        for lg in keys:
+            r = cellv(stat, lg)
+            if not r:
+                continue
+            v, lo, hi, k = r
+            cls = 'ns' if lo <= 0 <= hi else 'sig'
+            hero.append(f'''<div class="tile {cls}" style="border-left-color:var(--s-{lg})">
+      <div class="t-stat">{esc(L.label(lg))} &rarr; FIBA</div>
+      <div class="t-sub2">{esc(stat)}</div>
+      <div class="t-val">{fmt(v, k)}</div>
+      <div class="t-ci">{fmt(lo, k)} to {fmt(hi, k)} {esc(UNIT[k])}</div>
+    </div>''')
+
+    hero_html = ''.join(hero)
     stat_btns = ''.join(
         f'<button class="btn" data-scat="{esc(st)}" '
         f'aria-pressed="{str(st == "two point").lower()}">{esc(st)}</button>'
@@ -682,6 +804,13 @@ input[type=search], select {{ font:inherit; font-size:13px; padding:7px 11px;
   display:block }}
 .lb-val {{ text-align:right; font-variant-numeric:tabular-nums;
   color:var(--ink-2); font-weight:600 }}
+.t-sub2 {{ font-size:12px; color:var(--ink-2); font-weight:600;
+  text-transform:capitalize; margin-top:1px }}
+.dg-t {{ fill:var(--ink-1); font-size:14px; font-weight:650 }}
+.dg-s {{ fill:var(--ink-2); font-size:12px }}
+.eq {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px;
+  background:var(--page); border:1px solid var(--ring); border-radius:8px;
+  padding:9px 12px; margin-bottom:8px; color:var(--ink-1) }}
 .note {{ font-size:13px; color:var(--ink-3); margin-top:10px; max-width:68ch }}
 ul {{ max-width:68ch; color:var(--ink-2); padding-left:20px }}
 li {{ margin-bottom:7px }}
@@ -699,23 +828,68 @@ a {{ color:var(--s-ncaa) }}
 <header>
   <h1>How much of a club season survives the jump to FIBA?</h1>
   <p class="lede">Translation coefficients for {league_list}, measured against
-  senior international competition as a common reference frame. One coefficient
-  per shooting statistic per league.</p>
+  senior international competition as a common reference frame. Shooting and
+  counting statistics, split by position.</p>
   <div class="meta">{n_tot} players matched across both environments
   ({by_lg.get('ncaa', 0)} NCAA, {by_lg.get('wnba', 0)} WNBA) ·
   senior FIBA 2025&ndash;2026 · fitted {built}</div>
 </header>
 
 <section>
-  <h2>The headline</h2>
-  <h3>Each league minus the {ref_label}, in percentage points</h3>
-  <p>How much more a player's rate falls when she arrives from that league
-  rather than from the {ref_label}. This difference is the quantity the data
-  actually identifies, for the reason set out under <em>the control</em>
-  below.</p>
-  <div class="tiles">{''.join(tiles)}</div>
-  <p class="note">A negative figure means that league's production overstates a
-  player relative to the same production in the {ref_label}.</p>
+  <h2>The answer</h2>
+  <h3>What each league is worth once a player reaches FIBA</h3>
+  <div class="tiles">{hero_html}</div>
+  <p class="note">Change in a player's own rate moving from that league to
+  senior FIBA competition. Solid border: interval excludes zero.</p>
+</section>
+
+<section>
+  <h2>Per league</h2>
+  <h3>Shooting &mdash; percentage points</h3>
+  {legend(keys)}
+  <div class="card">{forest(f_rows, dom=(-9, 6), unit='pts', pad_r=108)}</div>
+  <h3 style="margin-top:30px">Counting &mdash; per 40 minutes</h3>
+  <div class="card">{forest(f_rate_rows, dom=(-1.2, 1.2), dec=2, unit='per 40', pad_r=132)}</div>
+  <p class="note">Each league against FIBA, not against each other. Hollow
+  markers cover zero. Shrunk toward the across-league mean by precision;
+  <strong>own weight</strong> is how much is the league's own data.</p>
+</section>
+
+<section>
+  <h2>By position</h2>
+  <h3>Two-point shooting</h3>
+  {legend(keys)}
+  <div class="card">{pos_shoot}</div>
+  <h3 style="margin-top:26px">Defensive rebounds, per 40</h3>
+  <div class="card">{pos_reb}</div>
+  <p class="note">Pooled, not shrunk, and drawn without intervals &mdash; cells
+  run as low as eight players. A breakdown, not a second set of coefficients.
+  <strong>The free-throw control fails for NCAA forwards</strong>
+  (&minus;8.7 on 14 players), so position splits are suggestive only.</p>
+</section>
+
+<section>
+  <h2>Method</h2>
+  <h3>Two levels</h3>
+  <div class="card">{model_diagram()}</div>
+  <div class="row2" style="margin-top:18px">
+    <div>
+      <h4>Variance</h4>
+      <div class="eq">shooting&nbsp; p&#772;(1&minus;p&#772;)&nbsp;(1/n<sub>club</sub> + 1/n<sub>FIBA</sub>)</div>
+      <div class="eq">rates&nbsp; &lambda;&#772;&nbsp;(1/t<sub>club</sub> + 1/t<sub>FIBA</sub>)</div>
+      <p class="note">Both evaluated at the <em>pooled</em> rate, never the
+      player's own: an 8-for-8 line has zero variance and would dominate.</p>
+    </div>
+    <div>
+      <h4>Error</h4>
+      <div class="eq">SE = &radic;( w&sup2;v + (1&minus;w)&sup2;var<sub>&mu;</sub> )</div>
+      <div class="eq">CI = &plusmn;1.96 &times; SE&nbsp;&nbsp;&nbsp;w = &tau;&sup2;/(&tau;&sup2;+v)</div>
+      <p class="note">Approximate: treats the two components as independent and
+      ignores uncertainty in &tau;&sup2;. With two leagues &tau;&sup2; has one
+      degree of freedom and is barely identified &mdash; a third league is what
+      fixes that.</p>
+    </div>
+  </div>
 </section>
 
 <section>
@@ -740,19 +914,6 @@ a {{ color:var(--s-ncaa) }}
 </section>
 
 <section>
-  <h2>Per league</h2>
-  <h3>Club&rarr;FIBA gap, after shrinkage</h3>
-  {legend(keys)}
-  <div class="card">{forest(f_rows, dom=(-9, 6), unit='pts', pad_r=108)}</div>
-  <p class="note">Shrunk toward the across-league mean in proportion to
-  precision. <strong>Own weight</strong> is how much of each estimate is the
-  league's own data rather than the pooled mean; at 0% the leagues are
-  indistinguishable on that statistic, which is an answer rather than a
-  failure. A hollow marker means the interval covers zero. These are absolute
-  gaps, so they carry the environment offset.</p>
-</section>
-
-<section>
   <h2>League difference</h2>
   <h3>The offset-free quantity</h3>
   <div class="card">{forest(d_rows, dom=(-14, 5), unit='pts', pad_r=108)}</div>
@@ -774,20 +935,6 @@ a {{ color:var(--s-ncaa) }}
   their club. The spread is the real story: individual gaps run to &plusmn;30
   points, and the coefficient is the centre of that cloud, not a description of
   any one player.</p>
-</section>
-
-<section>
-  <h2>Counting stats</h2>
-  <h3>Rebounds, assists, steals &mdash; per 40 minutes</h3>
-  {legend(keys)}
-  <div class="card">{forest(f_rate_rows, dom=(-1.2, 1.2), dec=2, unit='per 40', pad_r=132)}</div>
-  <h3 style="margin-top:28px">League difference</h3>
-  <div class="card">{forest(d_rate_rows, dom=(-1.4, 0.6), dec=2, unit='per 40', pad_r=132)}</div>
-  <p class="note">Events per 40 minutes, so a value of &minus;0.87 means that
-  many fewer per 40. Rates use their own model: for a count over minutes
-  played, variance is the rate divided by exposure, so a weight depends on
-  minutes and never on how the sample landed. Plotted apart from the shooting
-  coefficients because the two carry different units.</p>
 </section>
 
 <section>

@@ -456,10 +456,35 @@ def fit(pairs, leagues, min_club=MIN_CLUB_ATT, min_fiba=MIN_FIBA_ATT,
                 for label in [x[0] for x in SHOOTING]
                 for lg in leagues if (label, lg) in keep]
 
+    # ---- position splits -------------------------------------------------
+    # Pooled, not shrunk: the cells are too small to fit a second level over,
+    # and they are reported as a breakdown rather than as coefficients.
+    POS = ('G', 'F', 'C')
+    by = defaultdict(list)
+    for r in players:
+        if r.get('position') in POS:
+            by[(r['stat'], r['league'], r['position'])].append(r)
+    position = []
+    for (stat, lg, pos), rows in sorted(by.items()):
+        if len(rows) < 6:
+            continue
+        cm = sum(r['club_made'] for r in rows)
+        ca = sum(r['club_att'] for r in rows)
+        fm = sum(r['fiba_made'] for r in rows)
+        fa = sum(r['fiba_att'] for r in rows)
+        if not ca or not fa:
+            continue
+        kind = rows[0].get('kind', 'shooting')
+        mult = 1.0 if kind == 'shooting' else PER
+        c, f = cm / ca * mult, fm / fa * mult
+        position.append({'stat': stat, 'kind': kind, 'league': lg,
+                         'position': pos, 'n': len(rows),
+                         'club': c, 'fiba': f, 'gap': f - c})
+
     return {'fitted_on': date.today().isoformat(),
             'leagues': [{'key': k, 'label': L.label(k)} for k in leagues],
             'reference': L.REFERENCE, 'control': L.CONTROL,
-            'adjusted': adjusted,
+            'adjusted': adjusted, 'position': position,
             'competitions': competition_counts(),
             'offset': offset, 'cells': cells, 'diffs': diffs,
             'players': players,
