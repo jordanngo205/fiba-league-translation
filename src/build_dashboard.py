@@ -155,6 +155,102 @@ def scatter(pts, size=430, pad=52):
     return '\n'.join(o)
 
 
+# --------------------------------------------------------------------------
+# distribution of player gaps -- the coefficient is the centre of this cloud
+# --------------------------------------------------------------------------
+def histogram(rows, keys, width=720, height=190, lo=-0.40, hi=0.40, bins=20):
+    """Stacked-by-league histogram of per-player gaps, with the mean marked."""
+    if not rows:
+        return ''
+    pad_l, pad_b, pad_t = 44, 26, 16
+    iw, ih = width - pad_l - 16, height - pad_b - pad_t
+    step = (hi - lo) / bins
+    counts = {k: [0] * bins for k in keys}
+    for r in rows:
+        b = int((max(lo, min(hi - 1e-9, r['gap'])) - lo) / step)
+        if r['league'] in counts:
+            counts[r['league']][b] += 1
+    peak = max((sum(counts[k][i] for k in keys) for i in range(bins)), default=1) or 1
+
+    o = [f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" '
+         f'aria-label="Distribution of player gaps">']
+    for t in range(-40, 41, 20):
+        x = pad_l + ((t / 100) - lo) / (hi - lo) * iw
+        o.append(f'<line class="grid" x1="{x:.1f}" y1="{pad_t}" x2="{x:.1f}" '
+                 f'y2="{pad_t + ih}"/>')
+        o.append(f'<text class="tick" x="{x:.1f}" y="{height - 8}" '
+                 f'text-anchor="middle">{t:+d}</text>')
+    xz = pad_l + (0 - lo) / (hi - lo) * iw
+    o.append(f'<line class="zero" x1="{xz:.1f}" y1="{pad_t - 6}" x2="{xz:.1f}" '
+             f'y2="{pad_t + ih}"/>')
+
+    bw = iw / bins
+    for i in range(bins):
+        y = pad_t + ih
+        for k in keys:
+            n = counts[k][i]
+            if not n:
+                continue
+            h = n / peak * ih
+            # 2px gap between adjacent bars keeps the fills legible
+            o.append(f'<rect x="{pad_l + i * bw + 1:.1f}" y="{y - h:.1f}" '
+                     f'width="{bw - 2:.1f}" height="{h:.1f}" rx="2" '
+                     f'fill="var(--s-{k})" data-tip="{esc(L.label(k))}: {n} '
+                     f'players, gap {100*(lo+i*step):+.0f} to '
+                     f'{100*(lo+(i+1)*step):+.0f}"/>')
+            y -= h
+    # each league's mean, as a tick above the axis
+    for k in keys:
+        g = [r['gap'] for r in rows if r['league'] == k]
+        if not g:
+            continue
+        m = sum(g) / len(g)
+        x = pad_l + (m - lo) / (hi - lo) * iw
+        o.append(f'<line x1="{x:.1f}" y1="{pad_t - 6}" x2="{x:.1f}" '
+                 f'y2="{pad_t + ih}" stroke="var(--s-{k})" stroke-width="2" '
+                 f'stroke-dasharray="3 3"/>')
+        o.append(f'<text class="tick" x="{x:.1f}" y="{pad_t - 8}" '
+                 f'text-anchor="middle" fill="var(--s-{k})">'
+                 f'{L.label(k)[:4]} avg</text>')
+    o.append(f'<text class="ax" x="{pad_l + iw/2:.0f}" y="{height - 0}" '
+             f'text-anchor="middle">gap, FIBA minus club (pts)</text>')
+    o.append('</svg>')
+    return '\n'.join(o)
+
+
+# --------------------------------------------------------------------------
+# who translated best and worst -- the leaderboard view
+# --------------------------------------------------------------------------
+def leaderboard(rows, n=10):
+    """Biggest risers and fallers, as diverging bars from a shared centre."""
+    if not rows:
+        return ''
+    ranked = sorted(rows, key=lambda r: r['gap'])
+    worst, best = ranked[:n], ranked[-n:][::-1]
+
+    def block(items, title):
+        mx = max((abs(r['gap']) for r in rows), default=0.3) or 0.3
+        out = [f'<div class="lb"><h4>{esc(title)}</h4>']
+        for r in items:
+            w = abs(r['gap']) / mx * 100
+            up = r['gap'] > 0
+            out.append(
+                f'<div class="lb-row" data-tip="club '
+                f'{r["club_made"]:.0f}/{r["club_att"]:.0f} = '
+                f'{100*r["club_rate"]:.0f}% &rarr; FIBA {r["fiba_made"]:.0f}/'
+                f'{r["fiba_att"]:.0f} = {100*r["fiba_rate"]:.0f}%">'
+                f'<span class="lb-nm">{esc(r["name"])}</span>'
+                f'<span class="pill" style="background:var(--s-{r["league"]})">'
+                f'{esc(L.label(r["league"]))}</span>'
+                f'<span class="lb-bar"><i style="width:{w:.0f}%;'
+                f'background:var(--s-{r["league"]})"></i></span>'
+                f'<span class="lb-val">{100*r["gap"]:+.0f}</span></div>')
+        return ''.join(out) + '</div>'
+
+    return (f'<div class="lb-wrap">{block(best, "Translated best")}'
+            f'{block(worst, "Translated worst")}</div>')
+
+
 def legend(keys):
     items = ''.join(
         f'<span class="lg-item"><span class="sw" style="background:'
@@ -265,6 +361,29 @@ def main():
         trows.append(f'<tr data-league="{lg}" data-name="{esc(name.lower())}">'
                      + ''.join(tds) + '</tr>')
 
+    hists = ''.join(
+        f'<div class="scat-wrap" data-stat="{esc(st)}" '
+        f'{"hidden" if st != "two point" else ""}>'
+        + histogram([r for r in pairs if r['stat'] == st], keys) + '</div>'
+        for st in ORDER)
+    boards = ''.join(
+        f'<div class="scat-wrap" data-stat="{esc(st)}" '
+        f'{"hidden" if st != "two point" else ""}>'
+        + leaderboard([r for r in pairs if r['stat'] == st]) + '</div>'
+        for st in ORDER)
+
+    # translation table for the calculator: stat -> league -> points to add to
+    # reach a reference-league equivalent
+    conv = {}
+    for d in diffs:
+        if not d.get('vs_reference'):
+            continue
+        v, lo, hi, other = signed(d)
+        conv.setdefault(d['stat'], {})[other] = {
+            'd': v, 'lo': lo, 'hi': hi}
+    conv_json = json.dumps(conv)
+    ref_json = json.dumps(L.label(ref))
+
     scats = ''.join(
         f'<div class="scat-wrap" data-stat="{esc(s)}" '
         f'{"hidden" if s != "two point" else ""}>'
@@ -283,6 +402,15 @@ def main():
     by_lg = co['matched']['by_league']
     built = co.get('fitted_on') or 'unknown'
     ref_label = L.label(ref)
+    stat_btns = ''.join(
+        f'<button class="btn" data-scat="{esc(st)}" '
+        f'aria-pressed="{str(st == "two point").lower()}">{esc(st)}</button>'
+        for st in ORDER)
+    calc_stats = ''.join(f'<option value="{esc(st)}">{esc(st)}</option>'
+                         for st in ORDER)
+    calc_leagues = ''.join(
+        f'<option value="{k}">{esc(L.label(k))}</option>'
+        for k in keys if k != ref)
     league_opts = ''.join(
         f'<option value="{k}">{esc(L.label(k))} only</option>'
         for k in keys)
@@ -369,6 +497,7 @@ def main():
   --grid:#e1e0d9; --axis:#c3c2b7; --ring:rgba(11,11,11,.10);
   {css_light}
   --good:#0ca30c; --warn:#fab219; --crit:#d03b3b;
+  --warn-ink:#8a5a00;
 }}
 @media (prefers-color-scheme: dark) {{
   :root:not([data-theme="light"]) {{
@@ -376,6 +505,8 @@ def main():
     --page:#0d0d0d; --surface:#1a1a19;
     --ink-1:#f0efec; --ink-2:#c3c2b7; --ink-3:#898781;
     --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+  --warn-ink:#e0a93a;
+    --warn-ink:#e0a93a;
     {css_dark}
   }}
 }}
@@ -384,6 +515,7 @@ def main():
   --page:#0d0d0d; --surface:#1a1a19;
   --ink-1:#f0efec; --ink-2:#c3c2b7; --ink-3:#898781;
   --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+  --warn-ink:#e0a93a;
   {css_dark}
 }}
 * {{ box-sizing:border-box }}
@@ -470,6 +602,38 @@ input[type=search], select {{ font:inherit; font-size:13px; padding:7px 11px;
 #tip {{ position:fixed; pointer-events:none; opacity:0; transition:opacity .1s;
   background:var(--ink-1); color:var(--page); font-size:12px; padding:7px 10px;
   border-radius:7px; max-width:320px; z-index:9; line-height:1.45 }}
+.calc {{ display:grid; gap:22px; grid-template-columns:1.1fr .9fr;
+        align-items:center }}
+@media (max-width:700px) {{ .calc {{ grid-template-columns:1fr }} }}
+.calc-in {{ display:flex; flex-direction:column; gap:12px }}
+.calc-in label {{ display:flex; align-items:center; gap:9px; font-size:14px;
+  color:var(--ink-2) }}
+.calc-in input {{ width:92px; font:inherit; font-size:15px; font-weight:650;
+  padding:7px 10px; border:1px solid var(--axis); border-radius:8px;
+  background:var(--surface); color:var(--ink-1);
+  font-variant-numeric:tabular-nums }}
+.unit {{ margin-left:-4px; color:var(--ink-3) }}
+.calc-out {{ text-align:center; padding:18px; border-radius:10px;
+  background:var(--page) }}
+.co-lab {{ font-size:11.5px; text-transform:uppercase; letter-spacing:.07em;
+  color:var(--ink-3); font-weight:650 }}
+.co-val {{ font-size:46px; font-weight:680; letter-spacing:-.025em;
+  margin:4px 0 2px; line-height:1 }}
+.co-ci {{ font-size:12.5px; color:var(--ink-2);
+  font-variant-numeric:tabular-nums }}
+.co-note {{ font-size:12px; color:var(--ink-3); margin-top:8px }}
+.lb-wrap {{ display:grid; gap:26px; grid-template-columns:1fr 1fr }}
+@media (max-width:760px) {{ .lb-wrap {{ grid-template-columns:1fr }} }}
+.lb-row {{ display:grid; grid-template-columns:1fr auto 86px 38px; gap:9px;
+  align-items:center; padding:4px 0; font-size:12.5px }}
+.lb-nm {{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font-weight:560 }}
+.lb-bar {{ background:var(--grid); border-radius:3px; height:8px;
+  position:relative; overflow:hidden }}
+.lb-bar i {{ position:absolute; left:0; top:0; bottom:0; border-radius:3px;
+  display:block }}
+.lb-val {{ text-align:right; font-variant-numeric:tabular-nums;
+  color:var(--ink-2); font-weight:600 }}
 .note {{ font-size:13px; color:var(--ink-3); margin-top:10px; max-width:68ch }}
 ul {{ max-width:68ch; color:var(--ink-2); padding-left:20px }}
 li {{ margin-bottom:7px }}
@@ -554,7 +718,7 @@ a {{ color:var(--s-ncaa) }}
   <h3>Every matched player, club rate against FIBA rate</h3>
   {legend(keys)}
   <div class="controls">
-    {''.join(f'<button class="btn" data-scat="{esc(s)}" aria-pressed="{str(s == "two point").lower()}">{esc(s)}</button>' for s in ORDER)}
+    {stat_btns}
   </div>
   <div class="card">{scats}</div>
   <p class="note">Marker size follows FIBA attempts, so the small points are
@@ -562,6 +726,58 @@ a {{ color:var(--s-ncaa) }}
   their club. The spread is the real story: individual gaps run to &plusmn;30
   points, and the coefficient is the centre of that cloud, not a description of
   any one player.</p>
+</section>
+
+<section>
+  <h2>Translator</h2>
+  <h3>What is a club season worth in {ref_label} terms?</h3>
+  <p>Enter a shooting percentage and the league it was produced in. The
+  equivalent is that figure shifted by the league difference, so a season in one
+  league can be read on another league's scale.</p>
+  <div class="card calc">
+    <div class="calc-in">
+      <label>Player shoots
+        <input type="number" id="cv" value="50" min="0" max="100" step="0.1">
+        <span class="unit">%</span>
+      </label>
+      <label>on
+        <select id="cs">{calc_stats}</select>
+      </label>
+      <label>in the
+        <select id="cl">{calc_leagues}</select>
+      </label>
+    </div>
+    <div class="calc-out">
+      <div class="co-lab">equivalent in {ref_label} terms</div>
+      <div class="co-val" id="cout">&mdash;</div>
+      <div class="co-ci" id="cci"></div>
+      <div class="co-note" id="cnote"></div>
+    </div>
+  </div>
+  <p class="note">The shift is the league difference, which cancels the FIBA
+  environment offset and so makes no assumption about the control. Where the
+  interval covers zero the shift is not established and the tool says so.</p>
+</section>
+
+<section>
+  <h2>Spread</h2>
+  <h3>The coefficient is the centre of a wide cloud</h3>
+  <div class="controls">
+    {stat_btns}
+  </div>
+  {legend(keys)}
+  <div class="card">{hists}</div>
+  <p class="note">One player per observation, dashed line at each league's
+  mean. Individual gaps run past &plusmn;30 points: the coefficient describes
+  the average, never a particular player.</p>
+</section>
+
+<section>
+  <h2>Leaderboard</h2>
+  <h3>Who gained and who lost most</h3>
+  <div class="card">{boards}</div>
+  <p class="note">Largest movers on the statistic selected above. Thin FIBA
+  samples dominate the extremes &mdash; hover for the makes and attempts.</p>
 </section>
 
 <section>
@@ -716,6 +932,30 @@ document.querySelectorAll('[data-scat]').forEach(b => {{
       w.hidden = (w.dataset.stat !== s));
   }});
 }});
+
+// translator
+const CONV = {conv_json};
+const REF = {ref_json};
+const cv = document.getElementById('cv'), cs = document.getElementById('cs'),
+      cl = document.getElementById('cl'), cout = document.getElementById('cout'),
+      cci = document.getElementById('cci'), cnote = document.getElementById('cnote');
+function calc() {{
+  const row = (CONV[cs.value] || {{}})[cl.value];
+  const v = parseFloat(cv.value);
+  if (!row || isNaN(v)) {{ cout.textContent = '—'; cci.textContent = '';
+                           cnote.textContent = ''; return; }}
+  const clamp = x => Math.max(0, Math.min(100, x));
+  cout.textContent = clamp(v + row.d * 100).toFixed(1) + '%';
+  cci.textContent = 'range ' + clamp(v + row.lo * 100).toFixed(1) + '% to ' +
+                    clamp(v + row.hi * 100).toFixed(1) + '%';
+  const crosses = row.lo <= 0 && row.hi >= 0;
+  cnote.textContent = crosses
+    ? 'This difference is not distinguishable from zero — treat the shift as unproven.'
+    : (row.d * 100).toFixed(1) + ' pt shift from ' + cl.options[cl.selectedIndex].text +
+      ' to ' + REF + '.';
+  cnote.style.color = crosses ? 'var(--warn-ink)' : 'var(--ink-3)';
+}}
+[cv, cs, cl].forEach(e => e.addEventListener('input', calc)); calc();
 
 // audit table filters
 const q = document.getElementById('q'), lgf = document.getElementById('lgf'),

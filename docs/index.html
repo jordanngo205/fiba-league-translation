@@ -12,6 +12,7 @@
   --grid:#e1e0d9; --axis:#c3c2b7; --ring:rgba(11,11,11,.10);
   --s-ncaa:#2a78d6; --s-wnba:#eb6834;
   --good:#0ca30c; --warn:#fab219; --crit:#d03b3b;
+  --warn-ink:#8a5a00;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -19,6 +20,8 @@
     --page:#0d0d0d; --surface:#1a1a19;
     --ink-1:#f0efec; --ink-2:#c3c2b7; --ink-3:#898781;
     --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+  --warn-ink:#e0a93a;
+    --warn-ink:#e0a93a;
     --s-ncaa:#3987e5; --s-wnba:#d95926;
   }
 }
@@ -27,6 +30,7 @@
   --page:#0d0d0d; --surface:#1a1a19;
   --ink-1:#f0efec; --ink-2:#c3c2b7; --ink-3:#898781;
   --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+  --warn-ink:#e0a93a;
   --s-ncaa:#3987e5; --s-wnba:#d95926;
 }
 * { box-sizing:border-box }
@@ -113,6 +117,38 @@ input[type=search], select { font:inherit; font-size:13px; padding:7px 11px;
 #tip { position:fixed; pointer-events:none; opacity:0; transition:opacity .1s;
   background:var(--ink-1); color:var(--page); font-size:12px; padding:7px 10px;
   border-radius:7px; max-width:320px; z-index:9; line-height:1.45 }
+.calc { display:grid; gap:22px; grid-template-columns:1.1fr .9fr;
+        align-items:center }
+@media (max-width:700px) { .calc { grid-template-columns:1fr } }
+.calc-in { display:flex; flex-direction:column; gap:12px }
+.calc-in label { display:flex; align-items:center; gap:9px; font-size:14px;
+  color:var(--ink-2) }
+.calc-in input { width:92px; font:inherit; font-size:15px; font-weight:650;
+  padding:7px 10px; border:1px solid var(--axis); border-radius:8px;
+  background:var(--surface); color:var(--ink-1);
+  font-variant-numeric:tabular-nums }
+.unit { margin-left:-4px; color:var(--ink-3) }
+.calc-out { text-align:center; padding:18px; border-radius:10px;
+  background:var(--page) }
+.co-lab { font-size:11.5px; text-transform:uppercase; letter-spacing:.07em;
+  color:var(--ink-3); font-weight:650 }
+.co-val { font-size:46px; font-weight:680; letter-spacing:-.025em;
+  margin:4px 0 2px; line-height:1 }
+.co-ci { font-size:12.5px; color:var(--ink-2);
+  font-variant-numeric:tabular-nums }
+.co-note { font-size:12px; color:var(--ink-3); margin-top:8px }
+.lb-wrap { display:grid; gap:26px; grid-template-columns:1fr 1fr }
+@media (max-width:760px) { .lb-wrap { grid-template-columns:1fr } }
+.lb-row { display:grid; grid-template-columns:1fr auto 86px 38px; gap:9px;
+  align-items:center; padding:4px 0; font-size:12.5px }
+.lb-nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font-weight:560 }
+.lb-bar { background:var(--grid); border-radius:3px; height:8px;
+  position:relative; overflow:hidden }
+.lb-bar i { position:absolute; left:0; top:0; bottom:0; border-radius:3px;
+  display:block }
+.lb-val { text-align:right; font-variant-numeric:tabular-nums;
+  color:var(--ink-2); font-weight:600 }
 .note { font-size:13px; color:var(--ink-3); margin-top:10px; max-width:68ch }
 ul { max-width:68ch; color:var(--ink-2); padding-left:20px }
 li { margin-bottom:7px }
@@ -767,6 +803,191 @@ a { color:var(--s-ncaa) }
 </section>
 
 <section>
+  <h2>Translator</h2>
+  <h3>What is a club season worth in WNBA terms?</h3>
+  <p>Enter a shooting percentage and the league it was produced in. The
+  equivalent is that figure shifted by the league difference, so a season in one
+  league can be read on another league's scale.</p>
+  <div class="card calc">
+    <div class="calc-in">
+      <label>Player shoots
+        <input type="number" id="cv" value="50" min="0" max="100" step="0.1">
+        <span class="unit">%</span>
+      </label>
+      <label>on
+        <select id="cs"><option value="free throw">free throw</option><option value="two point">two point</option><option value="three point">three point</option></select>
+      </label>
+      <label>in the
+        <select id="cl"><option value="ncaa">NCAA</option></select>
+      </label>
+    </div>
+    <div class="calc-out">
+      <div class="co-lab">equivalent in WNBA terms</div>
+      <div class="co-val" id="cout">&mdash;</div>
+      <div class="co-ci" id="cci"></div>
+      <div class="co-note" id="cnote"></div>
+    </div>
+  </div>
+  <p class="note">The shift is the league difference, which cancels the FIBA
+  environment offset and so makes no assumption about the control. Where the
+  interval covers zero the shift is not established and the tool says so.</p>
+</section>
+
+<section>
+  <h2>Spread</h2>
+  <h3>The coefficient is the centre of a wide cloud</h3>
+  <div class="controls">
+    <button class="btn" data-scat="free throw" aria-pressed="false">free throw</button><button class="btn" data-scat="two point" aria-pressed="true">two point</button><button class="btn" data-scat="three point" aria-pressed="false">three point</button>
+  </div>
+  <div class="legend"><span class="lg-item"><span class="sw" style="background:var(--s-ncaa)"></span>NCAA</span><span class="lg-item"><span class="sw" style="background:var(--s-wnba)"></span>WNBA</span></div>
+  <div class="card"><div class="scat-wrap" data-stat="free throw" hidden><svg class="chart" viewBox="0 0 720 190" role="img" aria-label="Distribution of player gaps">
+<line class="grid" x1="44.0" y1="16" x2="44.0" y2="164"/>
+<text class="tick" x="44.0" y="182" text-anchor="middle">-40</text>
+<line class="grid" x1="209.0" y1="16" x2="209.0" y2="164"/>
+<text class="tick" x="209.0" y="182" text-anchor="middle">-20</text>
+<line class="grid" x1="374.0" y1="16" x2="374.0" y2="164"/>
+<text class="tick" x="374.0" y="182" text-anchor="middle">+0</text>
+<line class="grid" x1="539.0" y1="16" x2="539.0" y2="164"/>
+<text class="tick" x="539.0" y="182" text-anchor="middle">+20</text>
+<line class="grid" x1="704.0" y1="16" x2="704.0" y2="164"/>
+<text class="tick" x="704.0" y="182" text-anchor="middle">+40</text>
+<line class="zero" x1="374.0" y1="10" x2="374.0" y2="164"/>
+<rect x="45.0" y="132.3" width="31.0" height="31.7" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 3 players, gap -40 to -36"/>
+<rect x="111.0" y="153.4" width="31.0" height="10.6" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 1 players, gap -32 to -28"/>
+<rect x="111.0" y="142.9" width="31.0" height="10.6" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 1 players, gap -32 to -28"/>
+<rect x="144.0" y="153.4" width="31.0" height="10.6" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 1 players, gap -28 to -24"/>
+<rect x="177.0" y="153.4" width="31.0" height="10.6" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 1 players, gap -24 to -20"/>
+<rect x="177.0" y="142.9" width="31.0" height="10.6" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 1 players, gap -24 to -20"/>
+<rect x="210.0" y="142.9" width="31.0" height="21.1" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 2 players, gap -20 to -16"/>
+<rect x="210.0" y="121.7" width="31.0" height="21.1" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 2 players, gap -20 to -16"/>
+<rect x="243.0" y="153.4" width="31.0" height="10.6" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 1 players, gap -16 to -12"/>
+<rect x="243.0" y="142.9" width="31.0" height="10.6" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 1 players, gap -16 to -12"/>
+<rect x="276.0" y="90.0" width="31.0" height="74.0" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 7 players, gap -12 to -8"/>
+<rect x="276.0" y="26.6" width="31.0" height="63.4" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 6 players, gap -12 to -8"/>
+<rect x="309.0" y="121.7" width="31.0" height="42.3" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 4 players, gap -8 to -4"/>
+<rect x="309.0" y="16.0" width="31.0" height="105.7" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 10 players, gap -8 to -4"/>
+<rect x="342.0" y="121.7" width="31.0" height="42.3" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 4 players, gap -4 to +0"/>
+<rect x="342.0" y="47.7" width="31.0" height="74.0" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 7 players, gap -4 to +0"/>
+<rect x="375.0" y="111.1" width="31.0" height="52.9" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 5 players, gap +0 to +4"/>
+<rect x="375.0" y="90.0" width="31.0" height="21.1" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 2 players, gap +0 to +4"/>
+<rect x="408.0" y="111.1" width="31.0" height="52.9" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 5 players, gap +4 to +8"/>
+<rect x="408.0" y="37.1" width="31.0" height="74.0" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 7 players, gap +4 to +8"/>
+<rect x="441.0" y="111.1" width="31.0" height="52.9" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 5 players, gap +8 to +12"/>
+<rect x="441.0" y="100.6" width="31.0" height="10.6" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 1 players, gap +8 to +12"/>
+<rect x="474.0" y="142.9" width="31.0" height="21.1" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 2 players, gap +12 to +16"/>
+<rect x="474.0" y="100.6" width="31.0" height="42.3" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 4 players, gap +12 to +16"/>
+<rect x="507.0" y="132.3" width="31.0" height="31.7" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 3 players, gap +16 to +20"/>
+<rect x="507.0" y="121.7" width="31.0" height="10.6" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 1 players, gap +16 to +20"/>
+<rect x="540.0" y="153.4" width="31.0" height="10.6" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 1 players, gap +20 to +24"/>
+<line x1="342.6" y1="10" x2="342.6" y2="164" stroke="var(--s-ncaa)" stroke-width="2" stroke-dasharray="3 3"/>
+<text class="tick" x="342.6" y="8" text-anchor="middle" fill="var(--s-ncaa)">NCAA avg</text>
+<line x1="353.7" y1="10" x2="353.7" y2="164" stroke="var(--s-wnba)" stroke-width="2" stroke-dasharray="3 3"/>
+<text class="tick" x="353.7" y="8" text-anchor="middle" fill="var(--s-wnba)">WNBA avg</text>
+<text class="ax" x="374" y="190" text-anchor="middle">gap, FIBA minus club (pts)</text>
+</svg></div><div class="scat-wrap" data-stat="two point" ><svg class="chart" viewBox="0 0 720 190" role="img" aria-label="Distribution of player gaps">
+<line class="grid" x1="44.0" y1="16" x2="44.0" y2="164"/>
+<text class="tick" x="44.0" y="182" text-anchor="middle">-40</text>
+<line class="grid" x1="209.0" y1="16" x2="209.0" y2="164"/>
+<text class="tick" x="209.0" y="182" text-anchor="middle">-20</text>
+<line class="grid" x1="374.0" y1="16" x2="374.0" y2="164"/>
+<text class="tick" x="374.0" y="182" text-anchor="middle">+0</text>
+<line class="grid" x1="539.0" y1="16" x2="539.0" y2="164"/>
+<text class="tick" x="539.0" y="182" text-anchor="middle">+20</text>
+<line class="grid" x1="704.0" y1="16" x2="704.0" y2="164"/>
+<text class="tick" x="704.0" y="182" text-anchor="middle">+40</text>
+<line class="zero" x1="374.0" y1="10" x2="374.0" y2="164"/>
+<rect x="45.0" y="149.9" width="31.0" height="14.1" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 2 players, gap -40 to -36"/>
+<rect x="111.0" y="149.9" width="31.0" height="14.1" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 2 players, gap -32 to -28"/>
+<rect x="144.0" y="157.0" width="31.0" height="7.0" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 1 players, gap -28 to -24"/>
+<rect x="177.0" y="121.7" width="31.0" height="42.3" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 6 players, gap -24 to -20"/>
+<rect x="177.0" y="114.7" width="31.0" height="7.0" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 1 players, gap -24 to -20"/>
+<rect x="210.0" y="135.8" width="31.0" height="28.2" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 4 players, gap -20 to -16"/>
+<rect x="210.0" y="128.8" width="31.0" height="7.0" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 1 players, gap -20 to -16"/>
+<rect x="243.0" y="100.6" width="31.0" height="63.4" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 9 players, gap -16 to -12"/>
+<rect x="243.0" y="72.4" width="31.0" height="28.2" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 4 players, gap -16 to -12"/>
+<rect x="276.0" y="107.6" width="31.0" height="56.4" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 8 players, gap -12 to -8"/>
+<rect x="276.0" y="72.4" width="31.0" height="35.2" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 5 players, gap -12 to -8"/>
+<rect x="309.0" y="51.2" width="31.0" height="112.8" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 16 players, gap -8 to -4"/>
+<rect x="309.0" y="16.0" width="31.0" height="35.2" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 5 players, gap -8 to -4"/>
+<rect x="342.0" y="65.3" width="31.0" height="98.7" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 14 players, gap -4 to +0"/>
+<rect x="342.0" y="30.1" width="31.0" height="35.2" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 5 players, gap -4 to +0"/>
+<rect x="375.0" y="107.6" width="31.0" height="56.4" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 8 players, gap +0 to +4"/>
+<rect x="375.0" y="44.2" width="31.0" height="63.4" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 9 players, gap +0 to +4"/>
+<rect x="408.0" y="107.6" width="31.0" height="56.4" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 8 players, gap +4 to +8"/>
+<rect x="408.0" y="37.1" width="31.0" height="70.5" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 10 players, gap +4 to +8"/>
+<rect x="441.0" y="128.8" width="31.0" height="35.2" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 5 players, gap +8 to +12"/>
+<rect x="441.0" y="23.0" width="31.0" height="105.7" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 15 players, gap +8 to +12"/>
+<rect x="474.0" y="157.0" width="31.0" height="7.0" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 1 players, gap +12 to +16"/>
+<rect x="474.0" y="142.9" width="31.0" height="14.1" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 2 players, gap +12 to +16"/>
+<rect x="507.0" y="149.9" width="31.0" height="14.1" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 2 players, gap +16 to +20"/>
+<rect x="507.0" y="128.8" width="31.0" height="21.1" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 3 players, gap +16 to +20"/>
+<rect x="540.0" y="149.9" width="31.0" height="14.1" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 2 players, gap +20 to +24"/>
+<rect x="573.0" y="157.0" width="31.0" height="7.0" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 1 players, gap +24 to +28"/>
+<rect x="606.0" y="149.9" width="31.0" height="14.1" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 2 players, gap +28 to +32"/>
+<rect x="606.0" y="142.9" width="31.0" height="7.0" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 1 players, gap +28 to +32"/>
+<line x1="331.9" y1="10" x2="331.9" y2="164" stroke="var(--s-ncaa)" stroke-width="2" stroke-dasharray="3 3"/>
+<text class="tick" x="331.9" y="8" text-anchor="middle" fill="var(--s-ncaa)">NCAA avg</text>
+<line x1="399.6" y1="10" x2="399.6" y2="164" stroke="var(--s-wnba)" stroke-width="2" stroke-dasharray="3 3"/>
+<text class="tick" x="399.6" y="8" text-anchor="middle" fill="var(--s-wnba)">WNBA avg</text>
+<text class="ax" x="374" y="190" text-anchor="middle">gap, FIBA minus club (pts)</text>
+</svg></div><div class="scat-wrap" data-stat="three point" hidden><svg class="chart" viewBox="0 0 720 190" role="img" aria-label="Distribution of player gaps">
+<line class="grid" x1="44.0" y1="16" x2="44.0" y2="164"/>
+<text class="tick" x="44.0" y="182" text-anchor="middle">-40</text>
+<line class="grid" x1="209.0" y1="16" x2="209.0" y2="164"/>
+<text class="tick" x="209.0" y="182" text-anchor="middle">-20</text>
+<line class="grid" x1="374.0" y1="16" x2="374.0" y2="164"/>
+<text class="tick" x="374.0" y="182" text-anchor="middle">+0</text>
+<line class="grid" x1="539.0" y1="16" x2="539.0" y2="164"/>
+<text class="tick" x="539.0" y="182" text-anchor="middle">+20</text>
+<line class="grid" x1="704.0" y1="16" x2="704.0" y2="164"/>
+<text class="tick" x="704.0" y="182" text-anchor="middle">+40</text>
+<line class="zero" x1="374.0" y1="10" x2="374.0" y2="164"/>
+<rect x="111.0" y="156.2" width="31.0" height="7.8" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 1 players, gap -32 to -28"/>
+<rect x="144.0" y="156.2" width="31.0" height="7.8" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 1 players, gap -28 to -24"/>
+<rect x="144.0" y="148.4" width="31.0" height="7.8" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 1 players, gap -28 to -24"/>
+<rect x="177.0" y="156.2" width="31.0" height="7.8" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 1 players, gap -24 to -20"/>
+<rect x="210.0" y="109.5" width="31.0" height="54.5" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 7 players, gap -20 to -16"/>
+<rect x="210.0" y="86.1" width="31.0" height="23.4" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 3 players, gap -20 to -16"/>
+<rect x="243.0" y="132.8" width="31.0" height="31.2" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 4 players, gap -16 to -12"/>
+<rect x="243.0" y="109.5" width="31.0" height="23.4" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 3 players, gap -16 to -12"/>
+<rect x="276.0" y="125.1" width="31.0" height="38.9" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 5 players, gap -12 to -8"/>
+<rect x="276.0" y="86.1" width="31.0" height="38.9" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 5 players, gap -12 to -8"/>
+<rect x="309.0" y="101.7" width="31.0" height="62.3" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 8 players, gap -8 to -4"/>
+<rect x="309.0" y="93.9" width="31.0" height="7.8" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 1 players, gap -8 to -4"/>
+<rect x="342.0" y="70.5" width="31.0" height="93.5" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 12 players, gap -4 to +0"/>
+<rect x="342.0" y="16.0" width="31.0" height="54.5" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 7 players, gap -4 to +0"/>
+<rect x="375.0" y="101.7" width="31.0" height="62.3" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 8 players, gap +0 to +4"/>
+<rect x="375.0" y="86.1" width="31.0" height="15.6" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 2 players, gap +0 to +4"/>
+<rect x="408.0" y="125.1" width="31.0" height="38.9" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 5 players, gap +4 to +8"/>
+<rect x="408.0" y="62.7" width="31.0" height="62.3" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 8 players, gap +4 to +8"/>
+<rect x="441.0" y="132.8" width="31.0" height="31.2" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 4 players, gap +8 to +12"/>
+<rect x="441.0" y="86.1" width="31.0" height="46.7" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 6 players, gap +8 to +12"/>
+<rect x="474.0" y="140.6" width="31.0" height="23.4" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 3 players, gap +12 to +16"/>
+<rect x="474.0" y="70.5" width="31.0" height="70.1" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 9 players, gap +12 to +16"/>
+<rect x="507.0" y="148.4" width="31.0" height="15.6" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 2 players, gap +16 to +20"/>
+<rect x="507.0" y="109.5" width="31.0" height="38.9" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 5 players, gap +16 to +20"/>
+<rect x="540.0" y="125.1" width="31.0" height="38.9" rx="2" fill="var(--s-ncaa)" data-tip="NCAA: 5 players, gap +20 to +24"/>
+<rect x="606.0" y="156.2" width="31.0" height="7.8" rx="2" fill="var(--s-wnba)" data-tip="WNBA: 1 players, gap +28 to +32"/>
+<line x1="360.5" y1="10" x2="360.5" y2="164" stroke="var(--s-ncaa)" stroke-width="2" stroke-dasharray="3 3"/>
+<text class="tick" x="360.5" y="8" text-anchor="middle" fill="var(--s-ncaa)">NCAA avg</text>
+<line x1="400.1" y1="10" x2="400.1" y2="164" stroke="var(--s-wnba)" stroke-width="2" stroke-dasharray="3 3"/>
+<text class="tick" x="400.1" y="8" text-anchor="middle" fill="var(--s-wnba)">WNBA avg</text>
+<text class="ax" x="374" y="190" text-anchor="middle">gap, FIBA minus club (pts)</text>
+</svg></div></div>
+  <p class="note">One player per observation, dashed line at each league's
+  mean. Individual gaps run past &plusmn;30 points: the coefficient describes
+  the average, never a particular player.</p>
+</section>
+
+<section>
+  <h2>Leaderboard</h2>
+  <h3>Who gained and who lost most</h3>
+  <div class="card"><div class="scat-wrap" data-stat="free throw" hidden><div class="lb-wrap"><div class="lb"><h4>Translated best</h4><div class="lb-row" data-tip="club 43/55 = 78% &rarr; FIBA 13/13 = 100%"><span class="lb-nm">Anna Gret Asi</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:52%;background:var(--s-ncaa)"></i></span><span class="lb-val">+22</span></div><div class="lb-row" data-tip="club 57/77 = 74% &rarr; FIBA 25/27 = 93%"><span class="lb-nm">Bella Nascimento</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:44%;background:var(--s-ncaa)"></i></span><span class="lb-val">+19</span></div><div class="lb-row" data-tip="club 43/60 = 72% &rarr; FIBA 16/18 = 89%"><span class="lb-nm">Valentina Ojeda</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:41%;background:var(--s-ncaa)"></i></span><span class="lb-val">+17</span></div><div class="lb-row" data-tip="club 97/134 = 72% &rarr; FIBA 25/28 = 89%"><span class="lb-nm">Kennedy Burke</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:40%;background:var(--s-wnba)"></i></span><span class="lb-val">+17</span></div><div class="lb-row" data-tip="club 171/214 = 80% &rarr; FIBA 26/27 = 96%"><span class="lb-nm">Sumayah Sugapong</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:39%;background:var(--s-ncaa)"></i></span><span class="lb-val">+16</span></div><div class="lb-row" data-tip="club 146/211 = 69% &rarr; FIBA 17/20 = 85%"><span class="lb-nm">Dominique Malonga</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:37%;background:var(--s-wnba)"></i></span><span class="lb-val">+16</span></div><div class="lb-row" data-tip="club 31/47 = 66% &rarr; FIBA 12/15 = 80%"><span class="lb-nm">Antonicia Moultrie</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:33%;background:var(--s-ncaa)"></i></span><span class="lb-val">+14</span></div><div class="lb-row" data-tip="club 44/51 = 86% &rarr; FIBA 14/14 = 100%"><span class="lb-nm">Marine Johannes</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:32%;background:var(--s-wnba)"></i></span><span class="lb-val">+14</span></div><div class="lb-row" data-tip="club 45/52 = 87% &rarr; FIBA 14/14 = 100%"><span class="lb-nm">Frieda Buhner</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:32%;background:var(--s-wnba)"></i></span><span class="lb-val">+13</span></div><div class="lb-row" data-tip="club 265/302 = 88% &rarr; FIBA 11/11 = 100%"><span class="lb-nm">Paige Bueckers</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:29%;background:var(--s-wnba)"></i></span><span class="lb-val">+12</span></div></div><div class="lb"><h4>Translated worst</h4><div class="lb-row" data-tip="club 68/94 = 72% &rarr; FIBA 3/10 = 30%"><span class="lb-nm">Yirsy Queliz</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:100%;background:var(--s-ncaa)"></i></span><span class="lb-val">-42</span></div><div class="lb-row" data-tip="club 93/124 = 75% &rarr; FIBA 3/9 = 33%"><span class="lb-nm">Bailey Flavell</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:98%;background:var(--s-ncaa)"></i></span><span class="lb-val">-42</span></div><div class="lb-row" data-tip="club 63/82 = 77% &rarr; FIBA 4/11 = 36%"><span class="lb-nm">Zaida Gonzalez</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:96%;background:var(--s-ncaa)"></i></span><span class="lb-val">-40</span></div><div class="lb-row" data-tip="club 73/112 = 65% &rarr; FIBA 14/40 = 35%"><span class="lb-nm">Maria Gakdeng</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:71%;background:var(--s-ncaa)"></i></span><span class="lb-val">-30</span></div><div class="lb-row" data-tip="club 357/387 = 92% &rarr; FIBA 7/11 = 64%"><span class="lb-nm">Jackie Young</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:68%;background:var(--s-wnba)"></i></span><span class="lb-val">-29</span></div><div class="lb-row" data-tip="club 53/70 = 76% &rarr; FIBA 8/16 = 50%"><span class="lb-nm">Astera Tuhina</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:61%;background:var(--s-ncaa)"></i></span><span class="lb-val">-26</span></div><div class="lb-row" data-tip="club 91/103 = 88% &rarr; FIBA 6/9 = 67%"><span class="lb-nm">Pauline Astier</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:51%;background:var(--s-wnba)"></i></span><span class="lb-val">-22</span></div><div class="lb-row" data-tip="club 39/60 = 65% &rarr; FIBA 4/9 = 44%"><span class="lb-nm">Fatou Diakite</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:49%;background:var(--s-ncaa)"></i></span><span class="lb-val">-21</span></div><div class="lb-row" data-tip="club 388/448 = 87% &rarr; FIBA 10/15 = 67%"><span class="lb-nm">Mikayla Blakes</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:47%;background:var(--s-ncaa)"></i></span><span class="lb-val">-20</span></div><div class="lb-row" data-tip="club 140/173 = 81% &rarr; FIBA 11/18 = 61%"><span class="lb-nm">Kiki Iriafen</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:47%;background:var(--s-ncaa)"></i></span><span class="lb-val">-20</span></div></div></div></div><div class="scat-wrap" data-stat="two point" ><div class="lb-wrap"><div class="lb"><h4>Translated best</h4><div class="lb-row" data-tip="club 35/81 = 43% &rarr; FIBA 6/8 = 75%"><span class="lb-nm">Sigrun Olafsdottir</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:79%;background:var(--s-ncaa)"></i></span><span class="lb-val">+32</span></div><div class="lb-row" data-tip="club 57/129 = 44% &rarr; FIBA 6/8 = 75%"><span class="lb-nm">Ioanna Krimili</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:76%;background:var(--s-ncaa)"></i></span><span class="lb-val">+31</span></div><div class="lb-row" data-tip="club 169/372 = 45% &rarr; FIBA 25/34 = 74%"><span class="lb-nm">Janelle Salaün</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:70%;background:var(--s-wnba)"></i></span><span class="lb-val">+28</span></div><div class="lb-row" data-tip="club 32/107 = 30% &rarr; FIBA 10/18 = 56%"><span class="lb-nm">Mina Djordjevic</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:64%;background:var(--s-ncaa)"></i></span><span class="lb-val">+26</span></div><div class="lb-row" data-tip="club 69/131 = 53% &rarr; FIBA 9/12 = 75%"><span class="lb-nm">Marine Johannes</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:55%;background:var(--s-wnba)"></i></span><span class="lb-val">+22</span></div><div class="lb-row" data-tip="club 22/51 = 43% &rarr; FIBA 11/17 = 65%"><span class="lb-nm">Iliana Rupert</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:53%;background:var(--s-wnba)"></i></span><span class="lb-val">+22</span></div><div class="lb-row" data-tip="club 43/83 = 52% &rarr; FIBA 28/39 = 72%"><span class="lb-nm">Teaira McCowan</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:50%;background:var(--s-wnba)"></i></span><span class="lb-val">+20</span></div><div class="lb-row" data-tip="club 312/584 = 53% &rarr; FIBA 11/15 = 73%"><span class="lb-nm">Hannah Stuelke</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:49%;background:var(--s-ncaa)"></i></span><span class="lb-val">+20</span></div><div class="lb-row" data-tip="club 31/67 = 46% &rarr; FIBA 23/35 = 66%"><span class="lb-nm">Kitija Laksa</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:48%;background:var(--s-wnba)"></i></span><span class="lb-val">+19</span></div><div class="lb-row" data-tip="club 79/189 = 42% &rarr; FIBA 17/29 = 59%"><span class="lb-nm">Astera Tuhina</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:42%;background:var(--s-ncaa)"></i></span><span class="lb-val">+17</span></div></div><div class="lb"><h4>Translated worst</h4><div class="lb-row" data-tip="club 25/62 = 40% &rarr; FIBA 0/8 = 0%"><span class="lb-nm">Olivia Williams</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:100%;background:var(--s-ncaa)"></i></span><span class="lb-val">-40</span></div><div class="lb-row" data-tip="club 19/40 = 48% &rarr; FIBA 1/13 = 8%"><span class="lb-nm">Marypaz Martinez</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:99%;background:var(--s-ncaa)"></i></span><span class="lb-val">-40</span></div><div class="lb-row" data-tip="club 100/178 = 56% &rarr; FIBA 3/12 = 25%"><span class="lb-nm">Hulda Joaquim</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:77%;background:var(--s-ncaa)"></i></span><span class="lb-val">-31</span></div><div class="lb-row" data-tip="club 245/398 = 62% &rarr; FIBA 15/46 = 33%"><span class="lb-nm">Gabriela Jaquez</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:72%;background:var(--s-ncaa)"></i></span><span class="lb-val">-29</span></div><div class="lb-row" data-tip="club 331/676 = 49% &rarr; FIBA 8/36 = 22%"><span class="lb-nm">Sabou Gueye</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:66%;background:var(--s-ncaa)"></i></span><span class="lb-val">-27</span></div><div class="lb-row" data-tip="club 419/636 = 66% &rarr; FIBA 6/14 = 43%"><span class="lb-nm">Raegan Beers</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:57%;background:var(--s-ncaa)"></i></span><span class="lb-val">-23</span></div><div class="lb-row" data-tip="club 26/74 = 35% &rarr; FIBA 4/32 = 12%"><span class="lb-nm">Shayeann Day-Wilson</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:56%;background:var(--s-ncaa)"></i></span><span class="lb-val">-23</span></div><div class="lb-row" data-tip="club 21/47 = 45% &rarr; FIBA 2/9 = 22%"><span class="lb-nm">Franchesca Torres</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:56%;background:var(--s-ncaa)"></i></span><span class="lb-val">-22</span></div><div class="lb-row" data-tip="club 49/88 = 56% &rarr; FIBA 3/9 = 33%"><span class="lb-nm">Lety Vasconcelos</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:55%;background:var(--s-ncaa)"></i></span><span class="lb-val">-22</span></div><div class="lb-row" data-tip="club 78/151 = 52% &rarr; FIBA 3/10 = 30%"><span class="lb-nm">Matilda Ekh</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:54%;background:var(--s-ncaa)"></i></span><span class="lb-val">-22</span></div></div></div></div><div class="scat-wrap" data-stat="three point" hidden><div class="lb-wrap"><div class="lb"><h4>Translated best</h4><div class="lb-row" data-tip="club 13/61 = 21% &rarr; FIBA 10/19 = 53%"><span class="lb-nm">Gianna Kneepkens</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:100%;background:var(--s-wnba)"></i></span><span class="lb-val">+31</span></div><div class="lb-row" data-tip="club 67/211 = 32% &rarr; FIBA 5/9 = 56%"><span class="lb-nm">Tova Sabel</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:76%;background:var(--s-ncaa)"></i></span><span class="lb-val">+24</span></div><div class="lb-row" data-tip="club 63/239 = 26% &rarr; FIBA 4/8 = 50%"><span class="lb-nm">Kennedy Smith</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:75%;background:var(--s-ncaa)"></i></span><span class="lb-val">+24</span></div><div class="lb-row" data-tip="club 12/44 = 27% &rarr; FIBA 8/16 = 50%"><span class="lb-nm">Ella Brow</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:73%;background:var(--s-ncaa)"></i></span><span class="lb-val">+23</span></div><div class="lb-row" data-tip="club 12/44 = 27% &rarr; FIBA 5/10 = 50%"><span class="lb-nm">Yvonne Ejim</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:73%;background:var(--s-ncaa)"></i></span><span class="lb-val">+23</span></div><div class="lb-row" data-tip="club 24/67 = 36% &rarr; FIBA 8/14 = 57%"><span class="lb-nm">Sara Guerreiro</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:68%;background:var(--s-ncaa)"></i></span><span class="lb-val">+21</span></div><div class="lb-row" data-tip="club 48/110 = 44% &rarr; FIBA 5/8 = 62%"><span class="lb-nm">Iliana Rupert</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:60%;background:var(--s-wnba)"></i></span><span class="lb-val">+19</span></div><div class="lb-row" data-tip="club 18/57 = 32% &rarr; FIBA 4/8 = 50%"><span class="lb-nm">Lana Wenger</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:59%;background:var(--s-ncaa)"></i></span><span class="lb-val">+18</span></div><div class="lb-row" data-tip="club 5/40 = 12% &rarr; FIBA 4/13 = 31%"><span class="lb-nm">Angela Dugalic</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:58%;background:var(--s-wnba)"></i></span><span class="lb-val">+18</span></div><div class="lb-row" data-tip="club 10/58 = 17% &rarr; FIBA 7/20 = 35%"><span class="lb-nm">Holly Winterburn</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:57%;background:var(--s-wnba)"></i></span><span class="lb-val">+18</span></div></div><div class="lb"><h4>Translated worst</h4><div class="lb-row" data-tip="club 43/144 = 30% &rarr; FIBA 0/10 = 0%"><span class="lb-nm">Bailey Flavell</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:95%;background:var(--s-ncaa)"></i></span><span class="lb-val">-30</span></div><div class="lb-row" data-tip="club 67/177 = 38% &rarr; FIBA 1/8 = 12%"><span class="lb-nm">Olivia Miles</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:81%;background:var(--s-wnba)"></i></span><span class="lb-val">-25</span></div><div class="lb-row" data-tip="club 145/393 = 37% &rarr; FIBA 1/8 = 12%"><span class="lb-nm">Olivia Miles</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:78%;background:var(--s-ncaa)"></i></span><span class="lb-val">-24</span></div><div class="lb-row" data-tip="club 48/155 = 31% &rarr; FIBA 1/11 = 9%"><span class="lb-nm">Elena Bosgana</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:70%;background:var(--s-ncaa)"></i></span><span class="lb-val">-22</span></div><div class="lb-row" data-tip="club 143/349 = 41% &rarr; FIBA 3/14 = 21%"><span class="lb-nm">Avery Howell</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:62%;background:var(--s-ncaa)"></i></span><span class="lb-val">-20</span></div><div class="lb-row" data-tip="club 33/109 = 30% &rarr; FIBA 1/9 = 11%"><span class="lb-nm">Elif Istanbulluoglu</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:61%;background:var(--s-ncaa)"></i></span><span class="lb-val">-19</span></div><div class="lb-row" data-tip="club 29/81 = 36% &rarr; FIBA 3/18 = 17%"><span class="lb-nm">Ayla McDowell</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:61%;background:var(--s-ncaa)"></i></span><span class="lb-val">-19</span></div><div class="lb-row" data-tip="club 43/110 = 39% &rarr; FIBA 3/15 = 20%"><span class="lb-nm">Nene Ndiaye</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:61%;background:var(--s-ncaa)"></i></span><span class="lb-val">-19</span></div><div class="lb-row" data-tip="club 19/66 = 29% &rarr; FIBA 1/10 = 10%"><span class="lb-nm">Merissah Russell</span><span class="pill" style="background:var(--s-ncaa)">NCAA</span><span class="lb-bar"><i style="width:60%;background:var(--s-ncaa)"></i></span><span class="lb-val">-19</span></div><div class="lb-row" data-tip="club 30/78 = 38% &rarr; FIBA 4/20 = 20%"><span class="lb-nm">Chloe Bibby</span><span class="pill" style="background:var(--s-wnba)">WNBA</span><span class="lb-bar"><i style="width:59%;background:var(--s-wnba)"></i></span><span class="lb-val">-18</span></div></div></div></div></div>
+  <p class="note">Largest movers on the statistic selected above. Thin FIBA
+  samples dominate the extremes &mdash; hover for the makes and attempts.</p>
+</section>
+
+<section>
   <h2>Audit</h2>
   <h3>The name match, exposed</h3>
   <p>Synergy issues a different player id per league, so club and FIBA records
@@ -981,6 +1202,30 @@ document.querySelectorAll('[data-scat]').forEach(b => {
       w.hidden = (w.dataset.stat !== s));
   });
 });
+
+// translator
+const CONV = {"free throw": {"ncaa": {"d": -0.0008667794679991792, "lo": -0.04434031144768386, "hi": 0.042606752511685504}}, "two point": {"ncaa": {"d": -0.08374496809631837, "lo": -0.11464798295330439, "hi": -0.052841953239332363}}, "three point": {"ncaa": {"d": -0.03624235700523559, "lo": -0.0748595419909535, "hi": 0.0023748279804823164}}};
+const REF = "WNBA";
+const cv = document.getElementById('cv'), cs = document.getElementById('cs'),
+      cl = document.getElementById('cl'), cout = document.getElementById('cout'),
+      cci = document.getElementById('cci'), cnote = document.getElementById('cnote');
+function calc() {
+  const row = (CONV[cs.value] || {})[cl.value];
+  const v = parseFloat(cv.value);
+  if (!row || isNaN(v)) { cout.textContent = '—'; cci.textContent = '';
+                           cnote.textContent = ''; return; }
+  const clamp = x => Math.max(0, Math.min(100, x));
+  cout.textContent = clamp(v + row.d * 100).toFixed(1) + '%';
+  cci.textContent = 'range ' + clamp(v + row.lo * 100).toFixed(1) + '% to ' +
+                    clamp(v + row.hi * 100).toFixed(1) + '%';
+  const crosses = row.lo <= 0 && row.hi >= 0;
+  cnote.textContent = crosses
+    ? 'This difference is not distinguishable from zero — treat the shift as unproven.'
+    : (row.d * 100).toFixed(1) + ' pt shift from ' + cl.options[cl.selectedIndex].text +
+      ' to ' + REF + '.';
+  cnote.style.color = crosses ? 'var(--warn-ink)' : 'var(--ink-3)';
+}
+[cv, cs, cl].forEach(e => e.addEventListener('input', calc)); calc();
 
 // audit table filters
 const q = document.getElementById('q'), lgf = document.getElementById('lgf'),
