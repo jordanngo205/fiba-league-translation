@@ -8,6 +8,7 @@ Charts are inline SVG with no external dependencies: the page is served from
 GitHub Pages and should not need a CDN to render a coefficient plot.
 """
 import json
+import math
 import re
 import sys
 from collections import defaultdict
@@ -19,7 +20,20 @@ from paths import DATA, DOCS  # noqa: E402
 import leagues as L  # noqa: E402
 
 LEAGUE = L.LEAGUES
-ORDER = ['free throw', 'two point', 'three point']
+SHOOTING = ['free throw', 'two point', 'three point']
+RATES = ['off rebounds', 'def rebounds', 'assists', 'steals', 'blocks',
+         'turnovers']
+ORDER = SHOOTING + RATES
+
+# Shooting coefficients are percentage points, rates are events per 40 minutes.
+# They never share an axis: a chart with two scales on one axis is unreadable,
+# so each family gets its own plot and its own unit label.
+UNIT = {'shooting': 'pts', 'rate': 'per 40 min'}
+
+
+def fmt(v, kind, sign=True):
+    s = f'{v:+.2f}' if sign else f'{v:.2f}'
+    return s if kind == 'rate' else (f'{v:+.1f}' if sign else f'{v:.1f}')
 
 
 def esc(t):
@@ -30,8 +44,14 @@ def esc(t):
 # --------------------------------------------------------------------------
 # coefficient plot: estimate with a 95% interval, against a zero reference
 # --------------------------------------------------------------------------
-def forest(rows, width=720, row_h=42, pad_l=136, pad_r=56, dom=None):
+def forest(rows, width=720, row_h=42, pad_l=136, pad_r=56, dom=None,
+           dec=1, unit=''):
     """Horizontal dot-and-interval plot. One row per entry.
+
+    Values arrive in DISPLAY units -- percentage points for shooting, events
+    per 40 minutes for rates -- and are plotted as given. An earlier version
+    multiplied by 100 inside here, which double-scaled every value once the
+    caller started converting units of its own and rendered -2.7 as -272.3.
 
     rows: [{label, sub, value, lo, hi, league, hollow, note}]
     A hollow marker means the interval covers zero -- shape, not colour alone,
@@ -52,10 +72,17 @@ def forest(rows, width=720, row_h=42, pad_l=136, pad_r=56, dom=None):
     def x(v):
         return pad_l + (v - lo) / (hi - lo) * iw
 
-    # ticks on whole percentage points, thinned to about six
-    t0, t1 = int(lo * 100) - 1, int(hi * 100) + 2
-    step = max(1, round((t1 - t0) / 6))
-    ticks = [t / 100 for t in range(t0, t1) if t % step == 0]
+    # about six ticks, on round numbers in whatever unit the caller is using
+    span_u = hi - lo
+    raw_step = span_u / 6 or 1
+    mag = 10 ** math.floor(math.log10(abs(raw_step)))
+    step = next((m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw_step),
+                10 * mag)
+    first = math.ceil(lo / step) * step
+    ticks, t = [], first
+    while t <= hi and len(ticks) < 12:
+        ticks.append(t)
+        t += step
 
     o = [f'<svg class="chart" viewBox="0 0 {width} {h}" role="img" '
          f'aria-label="Coefficient estimates with 95 percent intervals">']
@@ -64,7 +91,7 @@ def forest(rows, width=720, row_h=42, pad_l=136, pad_r=56, dom=None):
         o.append(f'<line class="grid" x1="{x(t):.1f}" y1="28" '
                  f'x2="{x(t):.1f}" y2="{h - 18}"/>')
         o.append(f'<text class="tick" x="{x(t):.1f}" y="{h - 4}" '
-                 f'text-anchor="middle">{t * 100:+.0f}</text>')
+                 f'text-anchor="middle">{t:+.{dec}f}</text>')
     # the zero reference is the thing every estimate is read against
     o.append(f'<line class="zero" x1="{x(0):.1f}" y1="22" '
              f'x2="{x(0):.1f}" y2="{h - 18}"/>')
@@ -92,14 +119,14 @@ def forest(rows, width=720, row_h=42, pad_l=136, pad_r=56, dom=None):
         # A point with no interval must not print one; lo == hi means the row
         # is a single pooled figure, not a fitted estimate.
         if abs(r['hi'] - r['lo']) < 1e-12:
-            val = f'{r["value"] * 100:+.1f}'
+            val = f'{r["value"]:+.{dec}f}'
         else:
-            val = (f'{r["value"] * 100:+.1f}  [{r["lo"] * 100:+.1f}, '
-                   f'{r["hi"] * 100:+.1f}]')
+            val = (f'{r["value"]:+.{dec}f}  [{r["lo"]:+.{dec}f}, '
+                   f'{r["hi"]:+.{dec}f}]')
         o.append(f'<text class="row-val" x="{width - pad_r + 8}" y="{cy + 4}">'
                  f'{esc(val)}</text>')
         # invisible hit strip, comfortably larger than the marks
-        tip = f'{r["label"]} — {val} pts' + (
+        tip = f'{r["label"]} — {val} {unit}' + (
             f' · {r["note"]}' if r.get('note') else '')
         o.append(f'<rect class="hit" x="{pad_l}" y="{cy - 16}" width="{iw}" '
                  f'height="32" data-tip="{esc(tip)}"/>')
@@ -264,6 +291,13 @@ def main():
     rb_path = DATA / 'robustness.json'
     rb = json.load(open(rb_path)) if rb_path.exists() else {}
     cells = {(c['stat'], c['league']): c for c in co['cells']}
+    KINDOF = {c['stat']: c.get('kind', 'shooting') for c in co['cells']}
+
+    def sc(stat):
+        return 100.0 if KINDOF.get(stat, 'shooting') == 'shooting' else 1.0
+
+    def kd(stat):
+        return KINDOF.get(stat, 'shooting')
     keys = [l['key'] for l in co.get('leagues', [])] or ['ncaa', 'wnba']
     ref = co.get('reference', 'wnba')
     ctl_name = co.get('control', 'free throw')
@@ -289,6 +323,8 @@ def main():
     for stat in ORDER:
         for d in [x for x in ref_diffs if x['stat'] == stat]:
             v, lo, hi, other = signed(d)
+            k = kd(stat); f = sc(stat)
+            v, lo, hi = v * f, lo * f, hi * f
             if d['is_control']:
                 verdict, cls = 'control — passes' if lo <= 0 <= hi \
                     else 'control — FAILS', 'ctl' if lo <= 0 <= hi else 'ns'
@@ -298,39 +334,50 @@ def main():
                 verdict, cls = 'excludes zero', 'sig'
             tiles.append(f'''<div class="tile {cls}" style="border-left-color:var(--s-{other})">
       <div class="t-stat">{esc(stat)} &middot; {esc(L.label(other))}</div>
-      <div class="t-val">{v * 100:+.1f}</div>
-      <div class="t-ci">95% CI {lo * 100:+.1f} to {hi * 100:+.1f}</div>
+      <div class="t-val">{fmt(v, k)}</div>
+      <div class="t-ci">95% CI {fmt(lo, k)} to {fmt(hi, k)} {esc(UNIT[k])}</div>
       <div class="t-verdict">{esc(verdict)}</div>
     </div>''')
 
     # ---- per-league coefficient rows -------------------------------------
-    f_rows = []
+    f_rows, f_rate_rows = [], []
     for stat in ORDER:
         for lg in keys:
             c = cells.get((stat, lg))
             if not c:
                 continue
-            f_rows.append({
+            tgt = f_rows if kd(stat) == 'shooting' else f_rate_rows
+            tgt.append({
                 'label': f"{stat} · {L.label(lg)}",
                 'sub': f"n={c['n']} · own weight {c['own_weight']:.0%}",
-                'value': c['shrunk'], 'lo': c['ci_lo'], 'hi': c['ci_hi'],
+                'value': c['shrunk'] * sc(stat),
+                'lo': c['ci_lo'] * sc(stat), 'hi': c['ci_hi'] * sc(stat),
                 'league': lg,
                 'hollow': c['ci_lo'] <= 0 <= c['ci_hi'],
                 'note': 'control statistic' if c['is_control'] else
-                        f"club {100 * c['club']:.1f}% → FIBA {100 * c['fiba']:.1f}%"})
+                        (f"club {100 * c['club']:.1f}% → FIBA {100 * c['fiba']:.1f}%"
+                         if kd(stat) == 'shooting' else
+                         f"club {c['club']:.2f} → FIBA {c['fiba']:.2f} per 40")})
 
-    d_rows = []
+    d_rows, d_rate_rows = [], []
     for stat in ORDER:
+        f = sc(stat)
         for d in [x for x in diffs if x['stat'] == stat]:
-            v, lo, hi, other = signed(d) if d.get('vs_reference') else (
-                d['diff_raw'], d['diff_ci_lo'], d['diff_ci_hi'], d['a'])
-            lab = (f"{L.label(other)} − {L.label(ref)}" if d.get('vs_reference')
-                   else d['pair'].replace(' - ', ' − '))
-            d_rows.append({
-                'label': stat, 'sub': lab, 'value': v, 'lo': lo, 'hi': hi,
-                'league': other if d.get('vs_reference') else None,
-                'hollow': lo <= 0 <= hi,
-                'note': 'interval covers zero' if lo <= 0 <= hi
+            if d.get('vs_reference'):
+                v, lo, hi, other = signed(d)
+                lab = f'{L.label(other)} − {L.label(ref)}'
+            else:
+                v, lo, hi = d['diff_raw'], d['diff_ci_lo'], d['diff_ci_hi']
+                other = None
+                lab = d['pair'].replace(' - ', ' − ')
+            crosses = lo <= 0 <= hi
+            # Scale once, here, into display units. Scaling in two places is
+            # what rendered -10.22 points as -1021.6.
+            (d_rows if kd(stat) == 'shooting' else d_rate_rows).append({
+                'label': stat, 'sub': lab,
+                'value': v * f, 'lo': lo * f, 'hi': hi * f,
+                'league': other, 'hollow': crosses,
+                'note': 'interval covers zero' if crosses
                         else 'interval excludes zero'})
 
     # ---- audit table -----------------------------------------------------
@@ -470,12 +517,13 @@ def main():
 
             rows_c = [{'label': _clean(c['competition'])[:30],
                        'sub': f"n={c['n']}",
-                       'value': c['gap'], 'lo': c['gap'], 'hi': c['gap'],
+                       'value': c['gap'] * 100, 'lo': c['gap'] * 100,
+                       'hi': c['gap'] * 100,
                        'league': None, 'hollow': False,
                        'note': f"free-throw gap, {c['n']} players"}
                       for c in comps_r]
             # wider gutter: competition names are far longer than stat names
-            comp_html = forest(rows_c, row_h=36, pad_l=230, pad_r=70)
+            comp_html = forest(rows_c, row_h=36, pad_l=230, pad_r=70, unit='pts')
 
     ctl_ds = [d for d in diffs if d['is_control']]
     ctl_max = max((abs(d['diff_raw']) for d in ctl_ds), default=0.0) * 100
@@ -695,7 +743,7 @@ a {{ color:var(--s-ncaa) }}
   <h2>Per league</h2>
   <h3>Club&rarr;FIBA gap, after shrinkage</h3>
   {legend(keys)}
-  <div class="card">{forest(f_rows, dom=(-0.09, 0.06))}</div>
+  <div class="card">{forest(f_rows, dom=(-9, 6), unit='pts', pad_r=108)}</div>
   <p class="note">Shrunk toward the across-league mean in proportion to
   precision. <strong>Own weight</strong> is how much of each estimate is the
   league's own data rather than the pooled mean; at 0% the leagues are
@@ -707,7 +755,7 @@ a {{ color:var(--s-ncaa) }}
 <section>
   <h2>League difference</h2>
   <h3>The offset-free quantity</h3>
-  <div class="card">{forest(d_rows, dom=(-0.12, 0.03))}</div>
+  <div class="card">{forest(d_rows, dom=(-14, 5), unit='pts', pad_r=108)}</div>
   <p class="note">Unshrunk, because shrinkage pulls the two leagues toward a
   common value and would understate the difference between them. Hollow markers
   cover zero and are not results.</p>
@@ -726,6 +774,20 @@ a {{ color:var(--s-ncaa) }}
   their club. The spread is the real story: individual gaps run to &plusmn;30
   points, and the coefficient is the centre of that cloud, not a description of
   any one player.</p>
+</section>
+
+<section>
+  <h2>Counting stats</h2>
+  <h3>Rebounds, assists, steals &mdash; per 40 minutes</h3>
+  {legend(keys)}
+  <div class="card">{forest(f_rate_rows, dom=(-1.2, 1.2), dec=2, unit='per 40', pad_r=132)}</div>
+  <h3 style="margin-top:28px">League difference</h3>
+  <div class="card">{forest(d_rate_rows, dom=(-1.4, 0.6), dec=2, unit='per 40', pad_r=132)}</div>
+  <p class="note">Events per 40 minutes, so a value of &minus;0.87 means that
+  many fewer per 40. Rates use their own model: for a count over minutes
+  played, variance is the rate divided by exposure, so a weight depends on
+  minutes and never on how the sample landed. Plotted apart from the shooting
+  coefficients because the two carry different units.</p>
 </section>
 
 <section>
