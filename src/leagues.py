@@ -39,6 +39,33 @@ LEAGUES = {
     },
 }
 
+# The senior FIBA competitions used as the common opponent.
+#
+# Scoped deliberately rather than taking every senior event. These are the
+# top-level competitions in the Americas and world brackets, which is where
+# NCAA and WNBA players actually appear; the European qualifying brackets carry
+# more players in total but almost none with a club season in either league, so
+# they add rows without adding matches.
+FIBA_COMPETITIONS = (
+    'FIBA World Championships',             # the World Cup
+    'FIBA World Cup Qualifying Tournaments',
+    'Olympic Pre-Qualifying Tournament',
+    'FIBA AmeriCup',
+)
+
+# A club season counts only if it sits within this many years of the FIBA
+# appearance. Pairing a 2025 tournament with a 2018 college season measures how
+# a player aged, not how a league translates.
+PAIR_WINDOW_YEARS = 1
+
+
+def is_scoped(competition):
+    """True for a competition in scope. Matched on prefix because the feed
+    labels carry a trailing gender marker, e.g. "FIBA AmeriCup ( W )"."""
+    c = (competition or '').strip()
+    return any(c.startswith(p) for p in FIBA_COMPETITIONS)
+
+
 # The league every difference is quoted against. The WNBA is the professional
 # benchmark a national-team selector is implicitly comparing to, so NCAA-WNBA
 # and EuroLeague-WNBA are the two numbers the roster question actually asks.

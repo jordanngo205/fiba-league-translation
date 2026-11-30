@@ -144,40 +144,68 @@ def competition_counts():
 
 
 def load_pairs():
-    """Join FIBA records to club records on normalised name.
+    """Join FIBA appearances to contemporaneous club seasons.
 
-    Returns [(league, fiba_totals, club_totals), ...]. Club seasons are summed
-    per player, so a two-season NCAA career is one club line.
+    Two changes from the Synergy version. Club data is wehoop, aggregated per
+    season rather than summed across a career, and a club season is only paired
+    with a FIBA appearance within PAIR_WINDOW_YEARS of it. Pooling a player's
+    whole career against one tournament inflated the matched count from 260 to
+    477 while measuring how she aged rather than how her league translates.
+
+    Returns [(league, fiba_totals, club_totals), ...].
     """
-    fiba = json.load(open(T / 'fiba_senior.json'))
-    clubs = {}
-    for lg in L.LEAGUES:
-        path = T / f'{lg}_players.json'
-        if not path.exists():
-            continue        # league configured but not yet scraped
-        idx = defaultdict(lambda: defaultdict(float))
-        for v in json.load(open(path)).values():
-            k = norm(v['name'])
-            for f, val in v.items():
-                if isinstance(val, (int, float)):
-                    idx[k][f] += val
-            idx[k]['_name'] = v['name']
-            idx[k]['_team'] = v['team']
-        clubs[lg] = idx
+    import pandas as pd
 
-    # pool a player's FIBA lines across competitions
-    f_idx = defaultdict(lambda: defaultdict(float))
-    for v in fiba.values():
+    fiba_raw = json.load(open(T / 'fiba_senior.json'))
+    club = pd.read_parquet(T / 'club_seasons.parquet')
+    club['k'] = club['name'].map(norm)
+
+    # FIBA side: one line per player, pooling only the scoped competitions, and
+    # keeping the years she appeared so club seasons can be matched to them.
+    f_idx, f_years = defaultdict(lambda: defaultdict(float)), defaultdict(set)
+    for v in fiba_raw.values():
+        if not L.is_scoped(v.get('competition')):
+            continue
         k = norm(v['name'])
         for f, val in v.items():
             if isinstance(val, (int, float)):
                 f_idx[k][f] += val
         f_idx[k]['_name'] = v['name']
         f_idx[k]['_nation'] = v['nation']
+        f_years[k].add(int(v['season']))
 
-    pairs = [(lg, f_idx[k], clubs[lg][k]) for k in f_idx
-             for lg in clubs if k in clubs[lg]]
-    return pairs, L.ordered(clubs)
+    pairs, leagues = [], []
+    for lg, sub in club.groupby('league'):
+        leagues.append(lg)
+        by_player = {}
+        for k, rows in sub.groupby('k'):
+            if k not in f_idx:
+                continue
+            yrs = f_years[k]
+            keep = rows[[any(abs(int(y) - fy) <= L.PAIR_WINDOW_YEARS
+                             for fy in yrs) for y in rows.end_year]]
+            if keep.empty:
+                continue
+            agg = defaultdict(float)
+            for c in keep.columns:
+                if c in ('league', 'season', 'name', 'team', 'position',
+                         'headshot', 'k', 'athlete_id'):
+                    continue
+                try:
+                    agg[c] = float(keep[c].sum())
+                except (TypeError, ValueError):
+                    pass
+            last = keep.sort_values('end_year').iloc[-1]
+            agg['_name'] = last['name']
+            agg['_team'] = last['team']
+            agg['_position'] = last['position']
+            agg['_headshot'] = last['headshot']
+            agg['_seasons'] = len(keep)
+            by_player[k] = agg
+        for k, agg in by_player.items():
+            pairs.append((lg, f_idx[k], agg))
+
+    return pairs, L.ordered(leagues)
 
 
 def fit(pairs, leagues, min_club=MIN_CLUB_ATT, min_fiba=MIN_FIBA_ATT,
