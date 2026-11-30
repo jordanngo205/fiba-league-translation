@@ -27,14 +27,19 @@ REL = ('https://github.com/sportsdataverse/sportsdataverse-data/'
        'releases/download')
 RAW = DATA / 'raw'
 
-# (league key, espn season, release tag). ESPN labels a college season by the
-# year it ends in: 2025 is 2024-25.
-SOURCES = [
-    ('ncaa', 2025, 'espn_womens_college_basketball'),
-    ('ncaa', 2026, 'espn_womens_college_basketball'),
-    ('wnba', 2025, 'espn_wnba'),
-    ('wnba', 2026, 'espn_wnba'),
-]
+# ESPN labels a college season by the year it ends in: 2025 is 2024-25.
+#
+# The range is wide on purpose. Sample size is the binding constraint on every
+# coefficient here -- the three-point difference fails to clear zero mainly
+# because its cells hold fifty-odd players -- and the cheapest way to grow it is
+# more seasons, not more leagues. A player who appeared at a 2025 FIBA event may
+# have four club seasons behind her, which both adds matched players and tightens
+# each one's club estimate.
+FIRST_SEASON, LAST_SEASON = 2016, 2026
+SOURCES = ([('ncaa', y, 'espn_womens_college_basketball')
+            for y in range(FIRST_SEASON, LAST_SEASON + 1)]
+           + [('wnba', y, 'espn_wnba')
+              for y in range(FIRST_SEASON, LAST_SEASON + 1)])
 
 # Columns the fit needs, mapped to the names it already uses.
 RENAME = {
@@ -109,6 +114,26 @@ def load_games():
     return pd.concat(frames, ignore_index=True)
 
 
+def drop_corrupt(d):
+    """Remove rows that cannot be internally true.
+
+    Across eleven seasons ESPN carries a handful of mistyped box scores: rows
+    whose shooting splits do not reconstruct the points, and a couple where
+    three-point attempts exceed field-goal attempts, implying negative
+    two-pointers. They are a twentieth of a percent of the data and there is no
+    way to know which field is wrong, so they are dropped rather than repaired
+    or silently averaged in.
+    """
+    implied = 2 * d['twoPtsMade'] + 3 * d['threePtsMade'] + d['freeThrowsMade']
+    ok = ((implied - d['points']).abs() <= 0.5) & (d['twoPtsAttempted'] >= 0) \
+        & (d['twoPtsMade'] >= 0)
+    n = (~ok).sum()
+    if n:
+        print(f'  dropped {n} internally inconsistent rows '
+              f'({n / len(d):.4%})')
+    return d[ok].copy()
+
+
 def check(d):
     """The points identity, which is how the Synergy field-goal defect was
     caught. Two-pointers are derived here, so it is worth re-proving."""
@@ -132,6 +157,7 @@ def main():
         print(f'   {lg:5} {sn:9} {len(g):>7,} rows  '
               f'{g.athlete_id.nunique():>5} players  '
               f'{g.game_id.nunique():>4} games')
+    d = drop_corrupt(d)
     check(d)
     out = DATA / 'club_games.parquet'
     d.to_parquet(out, index=False)
