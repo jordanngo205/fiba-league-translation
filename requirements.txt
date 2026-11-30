@@ -5,3 +5,6 @@ pkce>=1.0.3
 # wehoop release parquets (NCAA / WNBA box scores)
 pandas>=2.2
 pyarrow>=16
+
+# InStat collection (signed-in Chrome profile)
+playwright>=1.47

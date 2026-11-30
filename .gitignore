@@ -17,6 +17,10 @@ data/translation/*.json
 data/translation/raw/
 data/translation/club_games.parquet
 
+# InStat: a copied Chrome profile and any collected data. Hudl content is
+# licensed to Canada Basketball and is never committed.
+data/instat/
+
 # Python
 __pycache__/
 *.py[cod]
