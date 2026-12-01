@@ -514,53 +514,48 @@ def scorecard(cells, lg, stats, kindof, width=330):
             f'<span class="sc-val {cls}">{v:+.{dec}f}</span></div>')
     out.append('</div></div>')
     return ''.join(out)
-# --------------------------------------------------------------------------
-# one dot per player: how many simply got worse
-# --------------------------------------------------------------------------
-def dot_matrix(rows, keys, stat, width=720, per_row=18):
-    """A dot per player, filled if she was worse at FIBA than at her club.
 
-    This replaces a slope chart of the same data. With 128 players the slopes
-    crossed into a hairball that showed the fact without letting anyone read
-    it; a count is the explainable form of the same thing -- most players out
-    of one league got worse, most out of the other did not.
+# --------------------------------------------------------------------------
+# who is in the sample: national teams represented
+# --------------------------------------------------------------------------
+def nations(rows, keys, stat='two point', top=12):
+    """Matched players by the national team they played for.
+
+    Worth showing plainly. The sample is not American, or Canadian, or any one
+    country: it is whoever played in a club league and for a national team. The
+    USA is the largest single block and nowhere near a majority, which is the
+    thing a reader will want to check rather than take on trust.
     """
     rows = [r for r in rows if r['stat'] == stat]
     if not rows:
         return ''
-    out = []
-    for lg in keys:
-        sub = sorted([r for r in rows if r['league'] == lg],
-                     key=lambda r: r['gap'])
-        if not sub:
-            continue
-        worse = [r for r in sub if r['gap'] < 0]
-        n, w = len(sub), len(worse)
-        cols = min(per_row, max(8, n))
-        dots = []
-        for r in sub:
-            down = r['gap'] < 0
-            dec = 0 if KIND_SHOOTING(stat) else 1
-            mult = 100 if KIND_SHOOTING(stat) else 1
-            tip = (f'{r["name"]} — {r["club_rate"]*mult:.{dec}f} club, '
-                   f'{r["fiba_rate"]*mult:.{dec}f} FIBA '
-                   f'({r["gap"]*mult:+.{dec}f})')
-            dots.append(
-                f'<span class="dm-dot{" down" if down else " up"}" '
-                f'style="--c:var(--s-{lg})" data-tip="{esc(tip)}"></span>')
-        out.append(
-            f'<div class="dm"><div class="dm-head">'
-            f'<span class="pill" style="background:var(--s-{lg})">'
-            f'{esc(L.label(lg))}</span>'
-            f'<span class="dm-count"><b>{w}</b> of {n} got worse</span>'
-            f'<span class="dm-pct">{w/n:.0%}</span></div>'
-            f'<div class="dm-grid" style="--cols:{cols}">'
-            f'{"".join(dots)}</div></div>')
-    return f'<div class="dms">{"".join(out)}</div>'
+    counts = defaultdict(lambda: defaultdict(int))
+    for r in rows:
+        counts[r['nation'] or '-'][r['league']] += 1
+    order = sorted(counts, key=lambda n: -sum(counts[n].values()))
+    shown, rest = order[:top], order[top:]
+    mx = max(sum(counts[n].values()) for n in order) or 1
 
-
-def KIND_SHOOTING(stat):
-    return stat in ('free throw', 'two point', 'three point')
+    out = [f'<div class="nt-total"><b>{len(rows)}</b> players &middot; '
+           f'<b>{len(order)}</b> national teams</div><div class="nt">']
+    for n in shown:
+        tot = sum(counts[n].values())
+        segs = ''.join(
+            f'<i style="width:{counts[n][lg] / mx * 100:.1f}%;'
+            f'background:var(--s-{lg})" data-tip="{esc(n)} - '
+            f'{counts[n][lg]} from the {esc(L.label(lg))}"></i>'
+            for lg in keys if counts[n].get(lg))
+        out.append(f'<div class="nt-row"><span class="nt-n">{esc(n)}</span>'
+                   f'<span class="nt-bar">{segs}</span>'
+                   f'<span class="nt-v">{tot}</span></div>')
+    if rest:
+        tot = sum(sum(counts[n].values()) for n in rest)
+        out.append(f'<div class="nt-row nt-rest">'
+                   f'<span class="nt-n">{len(rest)} others</span>'
+                   f'<span class="nt-bar"><i style="width:{tot / mx * 100:.1f}%;'
+                   f'background:var(--axis)"></i></span>'
+                   f'<span class="nt-v">{tot}</span></div>')
+    return ''.join(out) + '</div>'
 
 
 def legend(keys):
@@ -781,13 +776,9 @@ def main():
     </div>''')
 
     hero_html = ''.join(hero)
+    nations_html = nations(pairs, keys)
 
     cards_all = ''.join(scorecard(cells, lg, ORDER, KINDOF) for lg in keys)
-    slopes = ''.join(
-        f'<div class="scat-wrap" data-stat="{esc(st)}" '
-        f'{"hidden" if st != "two point" else ""}>'
-        + dot_matrix(pairs, keys, st) + '</div>'
-        for st in ORDER)
 
     tp = [r for r in pairs if r['stat'] == 'two point']
     cards_down = player_cards([r for r in tp if r['league'] == 'ncaa'],
@@ -1137,6 +1128,17 @@ input[type=search], select {{ font:inherit; font-size:13px; padding:7px 11px;
   border:2px solid var(--c) }}
 .dm-dot.down {{ background:var(--c) }}
 .dm-dot.up {{ background:transparent }}
+.nt-total {{ font-size:13px; color:var(--ink-2); margin-bottom:12px }}
+.nt-total b {{ color:var(--ink-1); font-size:17px; font-weight:700 }}
+.nt-row {{ display:grid; grid-template-columns:118px 1fr 34px; gap:10px;
+  align-items:center; padding:3px 0; font-size:13px }}
+.nt-n {{ color:var(--ink-2); white-space:nowrap; overflow:hidden;
+  text-overflow:ellipsis }}
+.nt-bar {{ display:flex; height:14px; border-radius:4px; overflow:hidden;
+  background:var(--grid) }}
+.nt-bar i {{ display:block; height:100% }}
+.nt-v {{ text-align:right; font-variant-numeric:tabular-nums; font-weight:650 }}
+.nt-rest .nt-n, .nt-rest .nt-v {{ color:var(--ink-3) }}
 .ladders {{ display:grid; gap:14px;
   grid-template-columns:repeat(auto-fit,minmax(220px,1fr)) }}
 .ld {{ background:var(--surface); border:1px solid var(--ring);
@@ -1212,17 +1214,6 @@ a {{ color:var(--s-ncaa) }}
 </section>
 
 <section>
-  <h2>Every player</h2>
-  <h3>How many simply got worse</h3>
-  <div class="controls">{stat_btns_slope}</div>
-  {legend(keys)}
-  <div class="card">{slopes}</div>
-  <p class="note">One dot per player, sorted by change. Filled means she was
-  worse at FIBA than at her club; hollow means better. Hover any dot for her
-  numbers.</p>
-</section>
-
-<section>
   <h2>Per league</h2>
   <h3>Shooting &mdash; percentage points</h3>
   {legend(keys)}
@@ -1232,6 +1223,16 @@ a {{ color:var(--s-ncaa) }}
   <p class="note">Each league against FIBA, not against each other. Hollow
   markers cover zero. Shrunk toward the across-league mean by precision;
   <strong>own weight</strong> is how much is the league's own data.</p>
+</section>
+
+<section>
+  <h2>Who is in this</h2>
+  <h3>Every matched player, by national team</h3>
+  {legend(keys)}
+  <div class="card">{nations_html}</div>
+  <p class="note">A player qualifies by appearing in a club league and in a
+  senior FIBA competition, so her nationality is whoever she played for. The
+  USA is the largest single block and well short of a majority.</p>
 </section>
 
 <section>
@@ -1423,6 +1424,10 @@ a {{ color:var(--s-ncaa) }}
     difference does not clear zero and is not a result.</li>
     <li><strong>Players are matched by name, not id.</strong> See the audit
     table; the pairs are not individually hand-verified.</li>
+    <li><strong>The USA is a third of the sample</strong>, and American
+    players meet weaker opposition at FIBA than most nations do. That cuts
+    against the measured effect rather than creating it, but it is a real
+    concentration in a sample of 106.</li>
     <li><strong>Selection.</strong> Players who reach a national team are not a
     random sample of their league, and those who play enough FIBA minutes to
     qualify are a further cut.</li>
