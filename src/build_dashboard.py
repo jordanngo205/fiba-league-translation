@@ -558,6 +558,89 @@ def nations(rows, keys, stat='two point', top=12):
     return ''.join(out) + '</div>'
 
 
+# --------------------------------------------------------------------------
+# club to FIBA, one panel per league
+# --------------------------------------------------------------------------
+def slope_panels(rows, keys, stat, width=330, height=300):
+    """A line per player from her club rate to her FIBA rate, split by league.
+
+    An earlier version drew both leagues on one pair of axes. With 128 crossing
+    lines in two colours it was a hairball: the fact was in there and nobody
+    could read it. One panel per league removes the overplotting between
+    leagues entirely, and a shared vertical scale keeps the two comparable.
+
+    Within a panel each line is tinted by direction -- down is the league's own
+    colour, up is grey -- so the balance of the two is visible without counting.
+    """
+    rows = [r for r in rows if r['stat'] == stat]
+    if not rows:
+        return ''
+    kind = 'shooting' if stat in ('free throw', 'two point', 'three point') \
+        else 'rate'
+    mult = 100.0 if kind == 'shooting' else 1.0
+    dec = 0 if kind == 'shooting' else 1
+    unit = '%' if kind == 'shooting' else ''
+    vals = [r['club_rate'] * mult for r in rows] + \
+           [r['fiba_rate'] * mult for r in rows]
+    lo, hi = min(vals), max(vals)
+    pad_v = (hi - lo) * 0.08 or 1
+    lo, hi = lo - pad_v, hi + pad_v
+
+    out = []
+    for lg in keys:
+        sub = [r for r in rows if r['league'] == lg]
+        if not sub:
+            continue
+        pad_t, pad_b, lx, rx = 30, 40, 78, width - 78
+        ih = height - pad_t - pad_b
+
+        def y(v):
+            return pad_t + ih - (v - lo) / (hi - lo) * ih
+
+        down = sum(1 for r in sub if r['fiba_rate'] < r['club_rate'])
+        o = [f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" '
+             f'aria-label="{esc(L.label(lg))}: club rate to FIBA rate">']
+        # Only the extremes get a tick. A middle one lands exactly where the
+        # mean label goes and the two printed on top of each other.
+        for t in (lo, hi):
+            o.append(f'<line class="grid" x1="{lx}" y1="{y(t):.1f}" '
+                     f'x2="{rx}" y2="{y(t):.1f}"/>')
+            o.append(f'<text class="tick" x="{lx-8}" y="{y(t)+4:.1f}" '
+                     f'text-anchor="end">{t:.{dec}f}</text>')
+        o.append(f'<text class="ax" x="{lx}" y="{pad_t-12}" '
+                 f'text-anchor="middle">club</text>')
+        o.append(f'<text class="ax" x="{rx}" y="{pad_t-12}" '
+                 f'text-anchor="middle">FIBA</text>')
+        for r in sub:
+            worse = r['fiba_rate'] < r['club_rate']
+            col = f'var(--s-{lg})' if worse else 'var(--axis)'
+            o.append(
+                f'<line x1="{lx}" y1="{y(r["club_rate"]*mult):.1f}" '
+                f'x2="{rx}" y2="{y(r["fiba_rate"]*mult):.1f}" stroke="{col}" '
+                f'stroke-width="1.4" opacity="{0.5 if worse else 0.32}" '
+                f'data-tip="{esc(r["name"])} - '
+                f'{r["club_rate"]*mult:.{dec}f}{unit} club, '
+                f'{r["fiba_rate"]*mult:.{dec}f}{unit} FIBA"/>')
+        mc = sum(r['club_rate'] for r in sub) / len(sub) * mult
+        mf = sum(r['fiba_rate'] for r in sub) / len(sub) * mult
+        o.append(f'<line x1="{lx}" y1="{y(mc):.1f}" x2="{rx}" y2="{y(mf):.1f}" '
+                 f'stroke="var(--surface)" stroke-width="7"/>')
+        o.append(f'<line x1="{lx}" y1="{y(mc):.1f}" x2="{rx}" y2="{y(mf):.1f}" '
+                 f'stroke="var(--s-{lg})" stroke-width="3.5"/>')
+        for xx, vv, anc in ((lx - 8, mc, 'end'), (rx + 8, mf, 'start')):
+            o.append(f'<text class="sl-big" x="{xx}" y="{y(vv)+5:.1f}" '
+                     f'text-anchor="{anc}" fill="var(--s-{lg})">'
+                     f'{vv:.{dec}f}{unit}</text>')
+        o.append('</svg>')
+        out.append(
+            f'<div class="sp"><div class="sp-head" '
+            f'style="background:var(--s-{lg})">{esc(L.label(lg))}</div>'
+            + ''.join(o)
+            + f'<div class="sp-foot"><b>{down}</b> of {len(sub)} went down'
+              f'<span class="sp-pct">{down/len(sub):.0%}</span></div></div>')
+    return f'<div class="sps">{"".join(out)}</div>'
+
+
 def legend(keys):
     items = ''.join(
         f'<span class="lg-item"><span class="sw" style="background:'
@@ -777,6 +860,11 @@ def main():
 
     hero_html = ''.join(hero)
     nations_html = nations(pairs, keys)
+    slopes = ''.join(
+        f'<div class="scat-wrap" data-stat="{esc(st)}" '
+        f'{"hidden" if st != "two point" else ""}>'
+        + slope_panels(pairs, keys, st) + '</div>'
+        for st in ORDER)
 
     cards_all = ''.join(scorecard(cells, lg, ORDER, KINDOF) for lg in keys)
 
@@ -794,6 +882,10 @@ def main():
     ex_club = 50
     ex_ncaa = ex_club + gap_of('two point', 'ncaa')
     ex_wnba = ex_club + gap_of('two point', 'wnba')
+    stat_btns_slope = ''.join(
+        f'<button class="btn" data-scat="{esc(st)}" '
+        f'aria-pressed="{str(st == "two point").lower()}">{esc(st)}</button>'
+        for st in ORDER)
     stat_btns_slope = ''.join(
         f'<button class="btn" data-scat="{esc(st)}" '
         f'aria-pressed="{str(st == "two point").lower()}">{esc(st)}</button>'
@@ -1128,6 +1220,18 @@ input[type=search], select {{ font:inherit; font-size:13px; padding:7px 11px;
   border:2px solid var(--c) }}
 .dm-dot.down {{ background:var(--c) }}
 .dm-dot.up {{ background:transparent }}
+.sps {{ display:grid; gap:16px;
+  grid-template-columns:repeat(auto-fit,minmax(300px,1fr)) }}
+.sp {{ background:var(--surface); border:1px solid var(--ring);
+  border-radius:16px; overflow:hidden }}
+.sp-head {{ color:#fff; font-size:12px; font-weight:750; letter-spacing:.08em;
+  text-transform:uppercase; padding:8px 14px }}
+.sp-foot {{ display:flex; align-items:center; gap:8px; padding:10px 16px 14px;
+  font-size:13px; color:var(--ink-2); border-top:1px solid var(--grid) }}
+.sp-foot b {{ font-size:19px; color:var(--ink-1); font-weight:700 }}
+.sp-pct {{ margin-left:auto; font-size:17px; font-weight:700;
+  color:var(--ink-1) }}
+.sl-big {{ font-size:13px; font-weight:700 }}
 .nt-total {{ font-size:13px; color:var(--ink-2); margin-bottom:12px }}
 .nt-total b {{ color:var(--ink-1); font-size:17px; font-weight:700 }}
 .nt-row {{ display:grid; grid-template-columns:118px 1fr 34px; gap:10px;
@@ -1223,6 +1327,16 @@ a {{ color:var(--s-ncaa) }}
   <p class="note">Each league against FIBA, not against each other. Hollow
   markers cover zero. Shrunk toward the across-league mean by precision;
   <strong>own weight</strong> is how much is the league's own data.</p>
+</section>
+
+<section>
+  <h2>Every player</h2>
+  <h3>Club rate to FIBA rate</h3>
+  <div class="controls">{stat_btns_slope}</div>
+  <div class="card">{slopes}</div>
+  <p class="note">One line per player. Coloured where she went down, grey where
+  she went up; the thick line is the league average. Both panels share a
+  vertical scale.</p>
 </section>
 
 <section>
