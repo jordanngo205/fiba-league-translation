@@ -514,184 +514,53 @@ def scorecard(cells, lg, stats, kindof, width=330):
             f'<span class="sc-val {cls}">{v:+.{dec}f}</span></div>')
     out.append('</div></div>')
     return ''.join(out)
-
-
 # --------------------------------------------------------------------------
-# translation ladder: what a given club number becomes at FIBA
+# one dot per player: how many simply got worse
 # --------------------------------------------------------------------------
-def ladder(gaps, lg, label, lo=35, hi=60, step=5):
-    """A row per club percentage, showing what it becomes at FIBA."""
-    g = gaps.get(lg)
-    if g is None:
-        return ''
-    out = [f'<div class="ld"><div class="ld-head" '
-           f'style="color:var(--s-{lg})">{esc(label)}</div>']
-    for c in range(lo, hi + 1, step):
-        f = c + g
-        out.append(
-            f'<div class="ld-row"><span class="ld-c">{c}%</span>'
-            f'<span class="ld-ar">&rarr;</span>'
-            f'<span class="ld-f" style="color:var(--s-{lg})">{f:.0f}%</span>'
-            f'</div>')
-    out.append('</div>')
-    return ''.join(out)
+def dot_matrix(rows, keys, stat, width=720, per_row=18):
+    """A dot per player, filled if she was worse at FIBA than at her club.
 
-
-# --------------------------------------------------------------------------
-# the court: where production is lost, drawn on the floor it happens on
-# --------------------------------------------------------------------------
-def court(cells, lg, width=330):
-    """Half-court with each shot zone shaded by how well it translates.
-
-    Three coefficients map onto three places on the floor -- inside the arc,
-    behind it, and the free-throw line -- so the finding can be read as a
-    picture of the court rather than as a table. Shading is a diverging scale
-    about zero: cool where a league holds up, warm where it does not. Numbers
-    are printed on every zone, so colour is never the only channel.
+    This replaces a slope chart of the same data. With 128 players the slopes
+    crossed into a hairball that showed the fact without letting anyone read
+    it; a count is the explainable form of the same thing -- most players out
+    of one league got worse, most out of the other did not.
     """
-    H = 300
-    pad = 10
-    W = width
-    cw = W - pad * 2            # court width  (15 m)
-    ch = H - pad * 2            # half length  (14 m)
-    m2px = cw / 15.0
-    cx = pad + cw / 2
-    base = H - pad              # baseline
-
-    def gap(stat):
-        c = cells.get((stat, lg))
-        return (c['raw_gap'] * 100, c['n']) if c else (None, 0)
-
-    def shade(v):
-        """Diverging fill: warm for a loss, cool for a gain, grey near zero."""
-        if v is None:
-            return 'var(--grid)'
-        t = max(-1.0, min(1.0, v / 9.0))
-        if t < 0:
-            return f'rgba(208,59,59,{0.10 + 0.42 * abs(t):.3f})'
-        return f'rgba(42,120,214,{0.10 + 0.42 * t:.3f})'
-
-    two, n2 = gap('two point')
-    three, n3 = gap('three point')
-    ft, nft = gap('free throw')
-
-    rim_y = base - 1.575 * m2px
-    r3 = 6.75 * m2px
-    o = [f'<svg class="chart court" viewBox="0 0 {W} {H}" role="img" '
-         f'aria-label="Half court shaded by translation">']
-    # behind the arc = everything outside the three-point line
-    o.append(f'<path d="M{pad} {pad} H{pad+cw} V{base} H{pad} Z" '
-             f'fill="{shade(three)}"/>')
-    # inside the arc
-    o.append(f'<path d="M{cx-r3} {base} A{r3} {r3} 0 0 1 {cx+r3} {base} Z" '
-             f'fill="{shade(two)}"/>')
-    # the paint, and the free-throw circle on top of it
-    pw, pl = 4.9 * m2px, 5.8 * m2px
-    o.append(f'<rect x="{cx-pw/2}" y="{base-pl}" width="{pw}" height="{pl}" '
-             f'fill="{shade(two)}" stroke="var(--axis)" stroke-width="1.5"/>')
-    o.append(f'<circle cx="{cx}" cy="{base-pl}" r="{1.8*m2px}" fill="{shade(ft)}" '
-             f'stroke="var(--axis)" stroke-width="1.5"/>')
-    # court furniture
-    o.append(f'<path d="M{cx-r3} {base} A{r3} {r3} 0 0 1 {cx+r3} {base}" '
-             f'fill="none" stroke="var(--axis)" stroke-width="1.5"/>')
-    o.append(f'<rect x="{pad}" y="{pad}" width="{cw}" height="{ch}" fill="none" '
-             f'stroke="var(--axis)" stroke-width="1.5"/>')
-    o.append(f'<circle cx="{cx}" cy="{rim_y}" r="{0.45*m2px}" fill="none" '
-             f'stroke="var(--ink-3)" stroke-width="2"/>')
-
-    def badge(x, y, v, n, name):
-        if v is None:
-            return
-        o.append(f'<g data-tip="{esc(name)}: {v:+.1f} pts, {n} players">')
-        o.append(f'<rect x="{x-32}" y="{y-15}" width="64" height="30" rx="8" '
-                 f'fill="var(--surface)" stroke="var(--ring)"/>')
-        o.append(f'<text x="{x}" y="{y-1}" text-anchor="middle" '
-                 f'class="ct-v">{v:+.1f}</text>')
-        o.append(f'<text x="{x}" y="{y+11}" text-anchor="middle" '
-                 f'class="ct-l">{esc(name)}</text></g>')
-
-    badge(cx, base - pl * 0.55, two, n2, 'inside')
-    badge(cx, base - pl - 1.8 * m2px - 26, ft, nft, 'free throw')
-    badge(pad + cw * 0.17, pad + ch * 0.22, three, n3, 'arc')
-    o.append('</svg>')
-    return (f'<div class="ct-wrap"><div class="ct-head" '
-            f'style="background:var(--s-{lg})">{esc(L.label(lg))}</div>'
-            + ''.join(o) + '</div>')
-
-
-# --------------------------------------------------------------------------
-# slope chart: one line per player, club on the left, FIBA on the right
-# --------------------------------------------------------------------------
-def slope(rows, keys, stat, width=720, height=330):
-    """Every matched player as a line from her club rate to her FIBA rate."""
     rows = [r for r in rows if r['stat'] == stat]
     if not rows:
         return ''
-    pad_t, pad_b, lx, rx = 26, 26, 150, width - 150
-    ih = height - pad_t - pad_b
-    vals = [r['club_rate'] for r in rows] + [r['fiba_rate'] for r in rows]
-    lo, hi = min(vals), max(vals)
-    pad_v = (hi - lo) * 0.08 or 1
-    lo, hi = lo - pad_v, hi + pad_v
-
-    def y(v):
-        return pad_t + ih - (v - lo) / (hi - lo) * ih
-
-    o = [f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" '
-         f'aria-label="Club rate to FIBA rate, one line per player">']
-    o.append(f'<line class="grid" x1="{lx}" y1="{pad_t}" x2="{lx}" '
-             f'y2="{pad_t+ih}"/>')
-    o.append(f'<line class="grid" x1="{rx}" y1="{pad_t}" x2="{rx}" '
-             f'y2="{pad_t+ih}"/>')
-    o.append(f'<text class="ax" x="{lx}" y="{pad_t-10}" '
-             f'text-anchor="middle">club</text>')
-    o.append(f'<text class="ax" x="{rx}" y="{pad_t-10}" '
-             f'text-anchor="middle">FIBA</text>')
-    for r in rows:
-        col = f"var(--s-{r['league']})"
-        down = r['fiba_rate'] < r['club_rate']
-        o.append(
-            f'<line x1="{lx}" y1="{y(r["club_rate"]):.1f}" x2="{rx}" '
-            f'y2="{y(r["fiba_rate"]):.1f}" stroke="{col}" stroke-width="1.6" '
-            f'opacity="{0.55 if down else 0.75}" '
-            f'data-tip="{esc(r["name"])} ({esc(L.label(r["league"]))}) '
-            f'{100*r["club_rate"]:.0f}% &rarr; {100*r["fiba_rate"]:.0f}%"/>')
-    # league means, drawn thick on top
-    means = []
+    out = []
     for lg in keys:
-        sub = [r for r in rows if r['league'] == lg]
-        if sub:
-            means.append((lg,
-                          sum(r['club_rate'] for r in sub) / len(sub),
-                          sum(r['fiba_rate'] for r in sub) / len(sub)))
-    for lg, mc, mf in means:
-        o.append(f'<line x1="{lx}" y1="{y(mc):.1f}" x2="{rx}" y2="{y(mf):.1f}" '
-                 f'stroke="var(--surface)" stroke-width="7"/>')
-        o.append(f'<line x1="{lx}" y1="{y(mc):.1f}" x2="{rx}" y2="{y(mf):.1f}" '
-                 f'stroke="var(--s-{lg})" stroke-width="3.5"/>')
+        sub = sorted([r for r in rows if r['league'] == lg],
+                     key=lambda r: r['gap'])
+        if not sub:
+            continue
+        worse = [r for r in sub if r['gap'] < 0]
+        n, w = len(sub), len(worse)
+        cols = min(per_row, max(8, n))
+        dots = []
+        for r in sub:
+            down = r['gap'] < 0
+            dec = 0 if KIND_SHOOTING(stat) else 1
+            mult = 100 if KIND_SHOOTING(stat) else 1
+            tip = (f'{r["name"]} — {r["club_rate"]*mult:.{dec}f} club, '
+                   f'{r["fiba_rate"]*mult:.{dec}f} FIBA '
+                   f'({r["gap"]*mult:+.{dec}f})')
+            dots.append(
+                f'<span class="dm-dot{" down" if down else " up"}" '
+                f'style="--c:var(--s-{lg})" data-tip="{esc(tip)}"></span>')
+        out.append(
+            f'<div class="dm"><div class="dm-head">'
+            f'<span class="pill" style="background:var(--s-{lg})">'
+            f'{esc(L.label(lg))}</span>'
+            f'<span class="dm-count"><b>{w}</b> of {n} got worse</span>'
+            f'<span class="dm-pct">{w/n:.0%}</span></div>'
+            f'<div class="dm-grid" style="--cols:{cols}">'
+            f'{"".join(dots)}</div></div>')
+    return f'<div class="dms">{"".join(out)}</div>'
 
-    # Labels, nudged apart where two leagues land on nearly the same value.
-    # Both start around 51% club, so without this they print on top of each
-    # other and neither is readable.
-    def place(items, getter):
-        out, used = [], []
-        for lg, mc, mf in sorted(items, key=lambda t: getter(t)):
-            yy = y(getter((lg, mc, mf)))
-            while any(abs(yy - u) < 15 for u in used):
-                yy += 15
-            used.append(yy)
-            out.append((lg, mc, mf, yy))
-        return out
 
-    for lg, mc, mf, yy in place(means, lambda t: t[1]):
-        o.append(f'<text class="sl-lab" x="{lx-12}" y="{yy+4:.1f}" '
-                 f'text-anchor="end" fill="var(--s-{lg})">'
-                 f'{esc(L.label(lg))} {100*mc:.0f}%</text>')
-    for lg, mc, mf, yy in place(means, lambda t: t[2]):
-        o.append(f'<text class="sl-lab" x="{rx+12}" y="{yy+4:.1f}" '
-                 f'fill="var(--s-{lg})">{esc(L.label(lg))} {100*mf:.0f}%</text>')
-    o.append('</svg>')
-    return ''.join(o)
+def KIND_SHOOTING(stat):
+    return stat in ('free throw', 'two point', 'three point')
 
 
 def legend(keys):
@@ -913,17 +782,12 @@ def main():
 
     hero_html = ''.join(hero)
 
-    courts = ''.join(court(cells, lg) for lg in keys)
     cards_all = ''.join(scorecard(cells, lg, ORDER, KINDOF) for lg in keys)
-    gaps2 = {lg: (cells[('two point', lg)]['raw_gap'] * 100)
-             for lg in keys if ('two point', lg) in cells}
-    ladders = ''.join(ladder(gaps2, lg, f'{L.label(lg)} two-point')
-                      for lg in keys)
     slopes = ''.join(
         f'<div class="scat-wrap" data-stat="{esc(st)}" '
         f'{"hidden" if st != "two point" else ""}>'
-        + slope(pairs, keys, st) + '</div>'
-        for st in SHOOTING)
+        + dot_matrix(pairs, keys, st) + '</div>'
+        for st in ORDER)
 
     tp = [r for r in pairs if r['stat'] == 'two point']
     cards_down = player_cards([r for r in tp if r['league'] == 'ncaa'],
@@ -942,7 +806,7 @@ def main():
     stat_btns_slope = ''.join(
         f'<button class="btn" data-scat="{esc(st)}" '
         f'aria-pressed="{str(st == "two point").lower()}">{esc(st)}</button>'
-        for st in SHOOTING)
+        for st in ORDER)
     stat_btns = ''.join(
         f'<button class="btn" data-scat="{esc(st)}" '
         f'aria-pressed="{str(st == "two point").lower()}">{esc(st)}</button>'
@@ -1236,17 +1100,6 @@ input[type=search], select {{ font:inherit; font-size:13px; padding:7px 11px;
   padding:3px 9px; border-radius:20px; font-variant-numeric:tabular-nums }}
 .pc-delta.up {{ background:rgba(12,163,12,.14); color:var(--good) }}
 .pc-delta.down {{ background:rgba(208,59,59,.14); color:var(--crit) }}
-/* court */
-.courts {{ display:grid; gap:16px;
-  grid-template-columns:repeat(auto-fit,minmax(290px,1fr)) }}
-.ct-wrap {{ background:var(--surface); border:1px solid var(--ring);
-  border-radius:16px; overflow:hidden }}
-.ct-head {{ color:#fff; font-size:12px; font-weight:750; letter-spacing:.08em;
-  text-transform:uppercase; padding:8px 14px }}
-.court {{ display:block; padding:10px }}
-.ct-v {{ fill:var(--ink-1); font-size:14px; font-weight:700 }}
-.ct-l {{ fill:var(--ink-3); font-size:9.5px; text-transform:uppercase;
-  letter-spacing:.06em }}
 /* scorecards */
 .scards {{ display:grid; gap:14px;
   grid-template-columns:repeat(auto-fit,minmax(300px,1fr)) }}
@@ -1270,6 +1123,20 @@ input[type=search], select {{ font:inherit; font-size:13px; padding:7px 11px;
   font-weight:650 }}
 .sc-val.ns {{ color:var(--ink-3); font-weight:500 }}
 /* ladders */
+.dms {{ display:grid; gap:16px;
+  grid-template-columns:repeat(auto-fit,minmax(310px,1fr)) }}
+.dm {{ background:var(--surface); border:1px solid var(--ring);
+  border-radius:16px; padding:16px 18px }}
+.dm-head {{ display:flex; align-items:center; gap:10px; margin-bottom:13px }}
+.dm-count {{ font-size:14px; color:var(--ink-2) }}
+.dm-count b {{ font-size:21px; color:var(--ink-1); font-weight:700 }}
+.dm-pct {{ margin-left:auto; font-size:21px; font-weight:700 }}
+.dm-grid {{ display:grid; gap:6px;
+  grid-template-columns:repeat(var(--cols),1fr) }}
+.dm-dot {{ aspect-ratio:1; border-radius:50%; display:block;
+  border:2px solid var(--c) }}
+.dm-dot.down {{ background:var(--c) }}
+.dm-dot.up {{ background:transparent }}
 .ladders {{ display:grid; gap:14px;
   grid-template-columns:repeat(auto-fit,minmax(220px,1fr)) }}
 .ld {{ background:var(--surface); border:1px solid var(--ring);
@@ -1329,15 +1196,6 @@ a {{ color:var(--s-ncaa) }}
 </section>
 
 <section>
-  <h2>On the floor</h2>
-  <h3>Where the production goes</h3>
-  <div class="courts">{courts}</div>
-  <p class="note">Each zone shaded by how a league's shooting survives the jump
-  &mdash; warm where it falls, cool where it holds. Numbers printed on every
-  zone, so colour never carries it alone.</p>
-</section>
-
-<section>
   <h2>The answer</h2>
   <h3>What each league is worth once a player reaches FIBA</h3>
   <div class="tiles">{hero_html}</div>
@@ -1355,12 +1213,13 @@ a {{ color:var(--s-ncaa) }}
 
 <section>
   <h2>Every player</h2>
-  <h3>Club rate on the left, FIBA on the right</h3>
+  <h3>How many simply got worse</h3>
   <div class="controls">{stat_btns_slope}</div>
   {legend(keys)}
   <div class="card">{slopes}</div>
-  <p class="note">One line per player; the thick line is the league average.
-  A line sloping down is a player who shot worse at FIBA.</p>
+  <p class="note">One dot per player, sorted by change. Filled means she was
+  worse at FIBA than at her club; hollow means better. Hover any dot for her
+  numbers.</p>
 </section>
 
 <section>
