@@ -137,47 +137,89 @@ def forest(rows, width=720, row_h=42, pad_l=136, pad_r=56, dom=None,
 # --------------------------------------------------------------------------
 # player scatter: club rate against FIBA rate, with the line of no change
 # --------------------------------------------------------------------------
-def scatter(pts, size=430, pad=52):
+def scatter(pts, size=660, pad=58, kind='shooting', n_faces=22):
+    """Club rate against FIBA rate, one player per point, drawn as her face.
+
+    A headshot is a better mark than a dot: the reader recognises players, and
+    the diagonal does the explaining -- above the line she was better in FIBA,
+    below it worse.
+
+    Only the biggest movers get a face. Drawing all 128 produced a solid mat of
+    overlapping heads in which nothing was legible; the rest are plain dots, so
+    the distribution is still complete while the faces stay readable.
+    """
     if not pts:
         return ''
     iw = size - pad * 2
-    lo, hi = 0.0, 1.0
+    mult = 100.0 if kind == 'shooting' else 1.0
+    vals = [p['club_rate'] * mult for p in pts] + \
+           [p['fiba_rate'] * mult for p in pts]
+    lo, hi = min(vals), max(vals)
+    span = (hi - lo) or 1
+    lo, hi = max(0, lo - span * 0.12), hi + span * 0.12
+    dec = 0 if kind == 'shooting' else 1
+    unit = '%' if kind == 'shooting' else ''
 
     def px(v):
         return pad + (v - lo) / (hi - lo) * iw
 
     def py(v):
         return size - pad - (v - lo) / (hi - lo) * iw
+
+    ticks = [lo + (hi - lo) * i / 4 for i in range(5)]
     o = [f'<svg class="chart scat" viewBox="0 0 {size} {size}" role="img" '
-         f'aria-label="Club rate against FIBA rate, one point per player">']
-    for t in (0, .2, .4, .6, .8, 1.0):
+         f'aria-label="Club rate against FIBA rate, one face per player">',
+         '<defs>']
+    for i, p_ in enumerate(pts):
+        o.append(f'<clipPath id="cp{i}"><circle cx="0" cy="0" r="13"/></clipPath>')
+    o.append('</defs>')
+    for t in ticks:
         o.append(f'<line class="grid" x1="{px(t):.1f}" y1="{py(lo):.1f}" '
                  f'x2="{px(t):.1f}" y2="{py(hi):.1f}"/>')
         o.append(f'<line class="grid" x1="{px(lo):.1f}" y1="{py(t):.1f}" '
                  f'x2="{px(hi):.1f}" y2="{py(t):.1f}"/>')
-        o.append(f'<text class="tick" x="{px(t):.1f}" y="{size - pad + 16}" '
-                 f'text-anchor="middle">{t * 100:.0f}</text>')
-        o.append(f'<text class="tick" x="{pad - 8}" y="{py(t) + 4:.1f}" '
-                 f'text-anchor="end">{t * 100:.0f}</text>')
-    # y = x is the whole point of the chart: above it a player improved
-    o.append(f'<line class="ident" x1="{px(0):.1f}" y1="{py(0):.1f}" '
-             f'x2="{px(1):.1f}" y2="{py(1):.1f}"/>')
-    o.append(f'<text class="ident-lab" x="{px(.80):.1f}" y="{py(.86):.1f}">'
-             'same rate in both</text>')
-    for p in pts:
-        col = f"var(--s-{p['league']})"
-        r = 4 + min(5.0, (p['fiba_att'] / 26.0) ** 0.5 * 2.6)
-        tip = (f"{p['name']} ({L.label(p['league'])}, {p['nation']}) — "
-               f"club {p['club_made']:.0f}/{p['club_att']:.0f} "
-               f"= {100 * p['club_rate']:.0f}%, FIBA {p['fiba_made']:.0f}/"
-               f"{p['fiba_att']:.0f} = {100 * p['fiba_rate']:.0f}%")
-        o.append(f'<circle class="pt" cx="{px(p["club_rate"]):.1f}" '
-                 f'cy="{py(p["fiba_rate"]):.1f}" r="{r:.1f}" fill="{col}" '
-                 f'data-tip="{esc(tip)}"/>')
-    o.append(f'<text class="ax" x="{pad + iw / 2}" y="{size - 6}" '
-             f'text-anchor="middle">club rate (%)</text>')
-    o.append(f'<text class="ax" transform="translate(14,{pad + iw / 2}) '
-             f'rotate(-90)" text-anchor="middle">FIBA rate (%)</text>')
+        o.append(f'<text class="tick" x="{px(t):.1f}" y="{size-pad+18}" '
+                 f'text-anchor="middle">{t:.{dec}f}</text>')
+        o.append(f'<text class="tick" x="{pad-9}" y="{py(t)+4:.1f}" '
+                 f'text-anchor="end">{t:.{dec}f}</text>')
+    o.append(f'<line class="ident" x1="{px(lo):.1f}" y1="{py(lo):.1f}" '
+             f'x2="{px(hi):.1f}" y2="{py(hi):.1f}"/>')
+    o.append(f'<text class="ident-lab" x="{px(lo+(hi-lo)*0.60):.1f}" '
+             f'y="{py(lo+(hi-lo)*0.68):.1f}">same in both</text>')
+    o.append(f'<text class="zone-lab" x="{pad+12}" y="{pad+16}">'
+             f'better at FIBA</text>')
+    o.append(f'<text class="zone-lab" x="{size-pad-12}" y="{size-pad-12}" '
+             f'text-anchor="end">worse at FIBA</text>')
+
+    # the biggest movers get a face; everyone else a dot
+    faced = {id(q) for q in sorted(pts, key=lambda r: -abs(r['gap']))[:n_faces]}
+    for i, p_ in enumerate(sorted(pts, key=lambda r: abs(r['gap']))):
+        X, Y = px(p_['club_rate'] * mult), py(p_['fiba_rate'] * mult)
+        col = f"var(--s-{p_['league']})"
+        detail = (f'{p_["club_made"]:.0f}/{p_["club_att"]:.0f}'
+                  if kind == 'shooting'
+                  else f'{p_["club_made"]:.0f} in {p_["club_att"]:.0f} min')
+        tip = (f'{p_["name"]} ({L.label(p_["league"])}) — '
+               f'{p_["club_rate"]*mult:.{dec}f}{unit} club, '
+               f'{p_["fiba_rate"]*mult:.{dec}f}{unit} FIBA · {detail}')
+        o.append(f'<g transform="translate({X:.1f},{Y:.1f})" '
+                 f'data-tip="{esc(tip)}">')
+        if id(p_) in faced and p_.get('headshot'):
+            o.append(f'<circle r="14.5" fill="var(--surface)"/>')
+            o.append(f'<image href="{esc(p_["headshot"])}" x="-15" y="-17" '
+                     f'width="30" height="30" clip-path="url(#cp{i})" '
+                     f'preserveAspectRatio="xMidYMin slice"/>')
+            o.append(f'<circle r="13" fill="none" stroke="{col}" '
+                     f'stroke-width="2.5"/>')
+        else:
+            o.append(f'<circle r="6" fill="{col}" opacity=".75" '
+                     f'stroke="var(--surface)" stroke-width="1.5"/>')
+        o.append('</g>')
+
+    o.append(f'<text class="ax" x="{pad+iw/2}" y="{size-8}" '
+             f'text-anchor="middle">club{" rate (%)" if kind=="shooting" else " per 40"}</text>')
+    o.append(f'<text class="ax" transform="translate(16,{pad+iw/2}) rotate(-90)" '
+             f'text-anchor="middle">FIBA{" rate (%)" if kind=="shooting" else " per 40"}</text>')
     o.append('</svg>')
     return '\n'.join(o)
 
@@ -248,30 +290,45 @@ def histogram(rows, keys, width=720, height=190, lo=-0.40, hi=0.40, bins=20):
 # --------------------------------------------------------------------------
 # who translated best and worst -- the leaderboard view
 # --------------------------------------------------------------------------
-def leaderboard(rows, n=10):
-    """Biggest risers and fallers, as diverging bars from a shared centre."""
+def leaderboard(rows, n=10, kind='shooting'):
+    """Biggest risers and fallers, as diverging bars from a shared centre.
+
+    Unit-aware. An earlier version multiplied every gap by 100, which is right
+    for a percentage and absurd for a rate: 0.86 rebounds per 40 rendered as
+    +465, and a tooltip read "club 91/978 = 372%" where 91 was rebounds and 978
+    was minutes.
+    """
     if not rows:
         return ''
+    mult = 100.0 if kind == 'shooting' else 1.0
+    dec = 0 if kind == 'shooting' else 2
+    unit = '%' if kind == 'shooting' else ''
     ranked = sorted(rows, key=lambda r: r['gap'])
     worst, best = ranked[:n], ranked[-n:][::-1]
 
     def block(items, title):
-        mx = max((abs(r['gap']) for r in rows), default=0.3) or 0.3
+        mx = max((abs(r['gap']) for r in rows), default=1e-6) or 1e-6
         out = [f'<div class="lb"><h4>{esc(title)}</h4>']
         for r in items:
             w = abs(r['gap']) / mx * 100
-            up = r['gap'] > 0
+            detail = (f'club {r["club_made"]:.0f}/{r["club_att"]:.0f}'
+                      if kind == 'shooting'
+                      else f'club {r["club_made"]:.0f} in '
+                           f'{r["club_att"]:.0f} min')
+            detail2 = (f'FIBA {r["fiba_made"]:.0f}/{r["fiba_att"]:.0f}'
+                       if kind == 'shooting'
+                       else f'FIBA {r["fiba_made"]:.0f} in '
+                            f'{r["fiba_att"]:.0f} min')
             out.append(
-                f'<div class="lb-row" data-tip="club '
-                f'{r["club_made"]:.0f}/{r["club_att"]:.0f} = '
-                f'{100*r["club_rate"]:.0f}% &rarr; FIBA {r["fiba_made"]:.0f}/'
-                f'{r["fiba_att"]:.0f} = {100*r["fiba_rate"]:.0f}%">'
+                f'<div class="lb-row" data-tip="{detail} = '
+                f'{r["club_rate"]*mult:.{dec}f}{unit} &rarr; {detail2} = '
+                f'{r["fiba_rate"]*mult:.{dec}f}{unit}">'
                 f'<span class="lb-nm">{esc(r["name"])}</span>'
                 f'<span class="pill" style="background:var(--s-{r["league"]})">'
                 f'{esc(L.label(r["league"]))}</span>'
                 f'<span class="lb-bar"><i style="width:{w:.0f}%;'
                 f'background:var(--s-{r["league"]})"></i></span>'
-                f'<span class="lb-val">{100*r["gap"]:+.0f}</span></div>')
+                f'<span class="lb-val">{r["gap"]*mult:+.{dec}f}</span></div>')
         return ''.join(out) + '</div>'
 
     return (f'<div class="lb-wrap">{block(best, "Translated best")}'
@@ -748,45 +805,57 @@ def main():
     trows = []
     for (name, lg), rec in sorted(by_player.items(), key=lambda kv: kv[0][0]):
         m = rec['meta']
-        tds = [f'<td class="nm">{esc(name)}</td>',
+        tds = [f'<td class="nm">{esc(name)}'
+               f'<span class="nm-sub">{esc(m.get("position") or "")}'
+               f'{" · " if m.get("position") else ""}'
+               f'{esc((m.get("team") or "")[:18])}</span></td>',
                f'<td><span class="pill" style="background:var(--s-{lg})">'
                f'{esc(L.label(lg))}</span></td>',
-               f'<td class="sub">{esc(m["team"] or "")}</td>',
                f'<td class="sub">{esc(m["nation"] or "")}</td>']
         for stat in ORDER:
-            p = rec.get(stat)
-            if not p:
+            q = rec.get(stat)
+            if not q:
                 tds.append('<td class="num empty">—</td>')
                 continue
-            g = p['gap'] * 100
+            # Units again: a shooting rate is a percentage, a counting rate is
+            # already per 40 minutes. Scaling both by 100 printed 3.16 offensive
+            # rebounds per 40 as "316".
+            k = KINDOF.get(stat, 'shooting')
+            mult = 100.0 if k == 'shooting' else 1.0
+            dec = 0 if k == 'shooting' else 1
+            u = '%' if k == 'shooting' else ''
+            c, f = q['club_rate'] * mult, q['fiba_rate'] * mult
+            g = q['gap'] * mult
+            det = (f'club {q["club_made"]:.0f}/{q["club_att"]:.0f} · '
+                   f'FIBA {q["fiba_made"]:.0f}/{q["fiba_att"]:.0f}'
+                   if k == 'shooting' else
+                   f'club {q["club_made"]:.0f} in {q["club_att"]:.0f} min · '
+                   f'FIBA {q["fiba_made"]:.0f} in {q["fiba_att"]:.0f} min')
+            cls = 'up' if g > 0 else 'down'
             tds.append(
-                f'<td class="num" title="club {p["club_made"]:.0f}/'
-                f'{p["club_att"]:.0f} · FIBA {p["fiba_made"]:.0f}/'
-                f'{p["fiba_att"]:.0f}">{100 * p["club_rate"]:.0f} → '
-                f'{100 * p["fiba_rate"]:.0f} <span class="gp">({g:+.0f})</span></td>')
+                f'<td class="num" title="{esc(det)}">'
+                f'<span class="ce">{c:.{dec}f}{u}</span>'
+                f'<span class="car">&rarr;</span>'
+                f'<span class="ce">{f:.{dec}f}{u}</span>'
+                f'<span class="cg {cls}">{g:+.{dec}f}</span></td>')
         trows.append(f'<tr data-league="{lg}" data-name="{esc(name.lower())}">'
                      + ''.join(tds) + '</tr>')
 
-    hists = ''.join(
-        f'<div class="scat-wrap" data-stat="{esc(st)}" '
-        f'{"hidden" if st != "two point" else ""}>'
-        + histogram([r for r in pairs if r['stat'] == st], keys) + '</div>'
-        for st in ORDER)
     boards = ''.join(
         f'<div class="scat-wrap" data-stat="{esc(st)}" '
         f'{"hidden" if st != "two point" else ""}>'
-        + leaderboard([r for r in pairs if r['stat'] == st]) + '</div>'
+        + leaderboard([r for r in pairs if r['stat'] == st],
+                      kind=KINDOF.get(st, 'shooting')) + '</div>'
         for st in ORDER)
 
-    # translation table for the calculator: stat -> league -> points to add to
-    # reach a reference-league equivalent
+    # translation table for the calculator: stat -> league -> the shift that
+    # converts a club figure onto the reference league's scale
     conv = {}
     for d in diffs:
         if not d.get('vs_reference'):
             continue
         v, lo, hi, other = signed(d)
-        conv.setdefault(d['stat'], {})[other] = {
-            'd': v, 'lo': lo, 'hi': hi}
+        conv.setdefault(d['stat'], {})[other] = {'d': v, 'lo': lo, 'hi': hi}
     conv_json = json.dumps(conv)
     ref_json = json.dumps(L.label(ref))
 
@@ -794,7 +863,8 @@ def main():
         f'<div class="scat-wrap" data-stat="{esc(s)}" '
         f'{"hidden" if s != "two point" else ""}>'
         f'<h4>{esc(s)}</h4>'
-        + scatter([p for p in pairs if p['stat'] == s]) + '</div>'
+        + scatter([p for p in pairs if p['stat'] == s],
+                  kind=KINDOF.get(s, 'shooting')) + '</div>'
         for s in ORDER)
 
     comp_rows = ''.join(
@@ -825,8 +895,10 @@ def main():
                 (c['raw_gap'] + 1.96 * c['se_raw']) * f, kd(stat))
 
     hero = []
-    for stat in ('two point', 'three point', 'def rebounds', 'steals'):
-        for lg in keys:
+    # One league per row, so a reader compares across statistics first and the
+    # two leagues sit directly above and below each other.
+    for lg in keys:
+        for stat in ('two point', 'three point', 'def rebounds', 'steals'):
             r = cellv(stat, lg)
             if not r:
                 continue
@@ -1022,7 +1094,9 @@ p strong {{ color:var(--ink-1) }}
 .tile.ns  .t-verdict {{ color:var(--ink-3) }}
 .tile.ctl .t-verdict {{ color:var(--good) }}
 .chart {{ width:100%; height:auto; display:block; overflow:visible }}
-.scat {{ max-width:470px; margin:0 auto }}
+.scat {{ max-width:700px; margin:0 auto }}
+.zone-lab {{ fill:var(--ink-3); font-size:11px; font-weight:600;
+  text-transform:uppercase; letter-spacing:.06em }}
 .grid {{ stroke:var(--grid); stroke-width:1 }}
 .zero {{ stroke:var(--axis); stroke-width:2 }}
 .zero-lab, .tick, .ax {{ fill:var(--ink-3); font-size:11px }}
@@ -1053,6 +1127,14 @@ td.num, th.num {{ text-align:right; font-variant-numeric:tabular-nums }}
 td.nm {{ font-weight:560 }}
 td.sub {{ color:var(--ink-3); font-size:12px }}
 td.empty {{ color:var(--ink-3) }}
+.nm-sub {{ display:block; font-size:11px; color:var(--ink-3);
+  font-weight:400; margin-top:1px }}
+.ce {{ font-weight:600 }}
+.car {{ color:var(--ink-3); margin:0 4px }}
+.cg {{ display:block; font-size:11px; font-weight:650; margin-top:1px }}
+.cg.up {{ color:var(--good) }}
+.cg.down {{ color:var(--crit) }}
+td.num {{ white-space:nowrap }}
 .gp {{ color:var(--ink-3); font-size:11.5px }}
 .hit-zero {{ font-weight:700; color:var(--ink-1) }}
 .pill {{ font-size:11px; font-weight:650; padding:2px 7px; border-radius:20px;
@@ -1282,12 +1364,6 @@ a {{ color:var(--s-ncaa) }}
 </section>
 
 <section>
-  <h2>Ready reckoner</h2>
-  <h3>What a club number becomes</h3>
-  <div class="ladders">{ladders}</div>
-</section>
-
-<section>
   <h2>Per league</h2>
   <h3>Shooting &mdash; percentage points</h3>
   {legend(keys)}
@@ -1368,15 +1444,6 @@ a {{ color:var(--s-ncaa) }}
 </section>
 
 <section>
-  <h2>League difference</h2>
-  <h3>The offset-free quantity</h3>
-  <div class="card">{forest(d_rows, dom=(-14, 5), unit='pts', pad_r=108)}</div>
-  <p class="note">Unshrunk, because shrinkage pulls the two leagues toward a
-  common value and would understate the difference between them. Hollow markers
-  cover zero and are not results.</p>
-</section>
-
-<section>
   <h2>Player level</h2>
   <h3>Every matched player, club rate against FIBA rate</h3>
   {legend(keys)}
@@ -1384,11 +1451,10 @@ a {{ color:var(--s-ncaa) }}
     {stat_btns}
   </div>
   <div class="card">{scats}</div>
-  <p class="note">Marker size follows FIBA attempts, so the small points are
-  the thin samples. Points above the dashed line shot better in FIBA than at
-  their club. The spread is the real story: individual gaps run to &plusmn;30
-  points, and the coefficient is the centre of that cloud, not a description of
-  any one player.</p>
+  <p class="note">Above the dashed line she was better at FIBA, below it
+  worse. The biggest movers carry a face; everyone else is a dot. Individual
+  gaps run past &plusmn;30 points &mdash; the coefficient is the middle of this
+  cloud, not a description of any one player.</p>
 </section>
 
 <section>
@@ -1423,19 +1489,6 @@ a {{ color:var(--s-ncaa) }}
 </section>
 
 <section>
-  <h2>Spread</h2>
-  <h3>The coefficient is the centre of a wide cloud</h3>
-  <div class="controls">
-    {stat_btns}
-  </div>
-  {legend(keys)}
-  <div class="card">{hists}</div>
-  <p class="note">One player per observation, dashed line at each league's
-  mean. Individual gaps run past &plusmn;30 points: the coefficient describes
-  the average, never a particular player.</p>
-</section>
-
-<section>
   <h2>Leaderboard</h2>
   <h3>Who gained and who lost most</h3>
   <div class="card">{boards}</div>
@@ -1446,11 +1499,10 @@ a {{ color:var(--s-ncaa) }}
 <section>
   <h2>Audit</h2>
   <h3>The name match, exposed</h3>
-  <p>Synergy issues a different player id per league, so club and FIBA records
-  cannot be joined on id and are matched on normalised name. That is the
-  weakest assumption in the study, so every pair it produced is listed here
-  rather than hidden. Club team and nation are shown because an implausible
-  pairing is usually obvious from them.</p>
+  <p>Club and FIBA records come from different providers, so they are joined on
+  normalised name rather than on an id. That is the weakest assumption here, so
+  every pair is listed rather than hidden &mdash; position, club and nation
+  make an implausible pairing obvious.</p>
   <div class="controls">
     <input type="search" id="q" placeholder="filter by name&hellip;" aria-label="Filter by name">
     <select id="lgf" aria-label="Filter by league">
@@ -1461,7 +1513,7 @@ a {{ color:var(--s-ncaa) }}
   </div>
   <div class="tbl-wrap"><table>
     <thead><tr>
-      <th>Player</th><th>League</th><th>Club</th><th>Nation</th>
+      <th>Player</th><th>League</th><th>Nation</th>
       {''.join(f'<th class="num">{esc(s)}</th>' for s in ORDER)}
     </tr></thead>
     <tbody id="tb">{''.join(trows)}</tbody>
@@ -1470,36 +1522,6 @@ a {{ color:var(--s-ncaa) }}
   brackets. Hover for the underlying makes and attempts. Minimum sample to
   qualify: {co['min_club_att']} club attempts and {co['min_fiba_att']} FIBA
   attempts.</p>
-</section>
-
-<section>
-  <h2>Robustness</h2>
-  <h3>Does the result survive being made harder to produce?</h3>
-  <p>A coefficient that exists only at one arbitrary sample threshold is not a
-  finding. Each row below re-fits everything from scratch at a stricter minimum.
-  <strong>Bold</strong> marks an interval that excludes zero.</p>
-  <div class="tbl-wrap">{thr_html}</div>
-  <p class="note">The two-point difference excludes zero at every cutoff tried.
-  The three-point difference crosses zero at every one, which settles it as a
-  non-result rather than a borderline one. The control degrades at the strictest
-  cutoffs, where it is down to a handful of players &mdash; it bounds the method
-  only where it has sample.</p>
-
-  <h3 style="margin-top:30px">Does one player carry it?</h3>
-  {infl_html}
-  <p class="note">Leave-one-player-out, refitting once per removed player.</p>
-
-  <h3 style="margin-top:30px">Is the environment offset really one number?</h3>
-  <p>The method assumes a single FIBA environment offset. Estimated separately
-  per competition, the control does not look like one number at all.</p>
-  <div class="card">{comp_html}</div>
-  <p class="note">Free-throw gap by event, against a pooled offset of
-  {100 * off:+.1f}. The spread is about nine points, so the offset looks like a
-  property of the event rather than of FIBA. <strong>This weakens the adjusted
-  per-league columns and leaves the league differences untouched</strong>, since
-  a difference cancels whatever the offset is &mdash; a stronger reason to lead
-  with them than the control alone provided. No interval is drawn: these are
-  single pooled gaps, not fitted estimates.</p>
 </section>
 
 <section>
