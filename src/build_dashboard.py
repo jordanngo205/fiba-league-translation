@@ -368,6 +368,50 @@ def model_diagram(width=720):
     return '\n'.join(o)
 
 
+# --------------------------------------------------------------------------
+# player cards: a face, the two numbers, the change
+# --------------------------------------------------------------------------
+def player_cards(rows, stat, kind='shooting', n=8, best=True):
+    """Cards for the biggest movers on one statistic.
+
+    A face and two numbers carry the idea faster than a coefficient does: this
+    player shot X at her club and Y in FIBA. The cards are illustration, not
+    evidence -- the extremes are the thinnest samples, which the note says.
+    """
+    if not rows:
+        return ''
+    dec = 0 if kind == 'shooting' else 1
+    unit = '%' if kind == 'shooting' else ''
+    ranked = sorted(rows, key=lambda r: r['gap'], reverse=best)[:n]
+    out = []
+    for r in ranked:
+        g = r['gap'] * (100 if kind == 'shooting' else 1)
+        cv = r['club_rate'] * (100 if kind == 'shooting' else 1)
+        fv = r['fiba_rate'] * (100 if kind == 'shooting' else 1)
+        cls = 'up' if g > 0 else 'down'
+        img = (f'<img class="pc-face" src="{esc(r["headshot"])}" alt="" '
+               f'loading="lazy">' if r.get('headshot')
+               else '<div class="pc-face pc-blank"></div>')
+        pos = esc(r.get('position') or '')
+        out.append(f'''<div class="pcard">
+  <div class="pc-top">
+    {img}
+    <div class="pc-id">
+      <div class="pc-name">{esc(r["name"])}</div>
+      <div class="pc-meta"><span class="pill" style="background:var(--s-{r["league"]})">{esc(L.label(r["league"]))}</span>
+        <span class="pc-club">{pos}{" &middot; " if pos else ""}{esc((r.get("team") or "")[:22])}</span></div>
+    </div>
+  </div>
+  <div class="pc-nums">
+    <div class="pc-n"><span class="pc-lab">club</span><span class="pc-v">{cv:.{dec}f}{unit}</span></div>
+    <div class="pc-arrow">&rarr;</div>
+    <div class="pc-n"><span class="pc-lab">FIBA</span><span class="pc-v">{fv:.{dec}f}{unit}</span></div>
+    <div class="pc-delta {cls}">{g:+.{dec}f}</div>
+  </div>
+</div>''')
+    return f'<div class="pcards">{"".join(out)}</div>'
+
+
 def legend(keys):
     items = ''.join(
         f'<span class="lg-item"><span class="sw" style="background:'
@@ -571,6 +615,21 @@ def main():
     </div>''')
 
     hero_html = ''.join(hero)
+
+    tp = [r for r in pairs if r['stat'] == 'two point']
+    cards_down = player_cards([r for r in tp if r['league'] == 'ncaa'],
+                              'two point', best=False, n=6)
+    cards_up = player_cards([r for r in tp if r['league'] == 'wnba'],
+                            'two point', best=True, n=6)
+
+    # the headline as a plain sentence, computed not typed
+    def gap_of(stat, lg):
+        c = cells.get((stat, lg))
+        return c['raw_gap'] * sc(stat) if c else 0.0
+
+    ex_club = 50
+    ex_ncaa = ex_club + gap_of('two point', 'ncaa')
+    ex_wnba = ex_club + gap_of('two point', 'wnba')
     stat_btns = ''.join(
         f'<button class="btn" data-scat="{esc(st)}" '
         f'aria-pressed="{str(st == "two point").lower()}">{esc(st)}</button>'
@@ -811,6 +870,49 @@ input[type=search], select {{ font:inherit; font-size:13px; padding:7px 11px;
 .eq {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px;
   background:var(--page); border:1px solid var(--ring); border-radius:8px;
   padding:9px 12px; margin-bottom:8px; color:var(--ink-1) }}
+/* plain-language opener */
+.explain {{ margin-top:30px }}
+.ex-grid {{ display:grid; grid-template-columns:1fr auto 1fr; gap:16px;
+  align-items:center }}
+@media (max-width:700px) {{ .ex-grid {{ grid-template-columns:1fr }}
+  .ex-vs {{ display:none }} }}
+.ex-box {{ background:var(--surface); border:1px solid var(--ring);
+  border-radius:16px; padding:22px; text-align:center }}
+.ex-cap {{ font-size:12.5px; color:var(--ink-3) }}
+.ex-lg {{ font-size:15px; font-weight:750; letter-spacing:.04em;
+  text-transform:uppercase; margin:2px 0 6px }}
+.ex-big {{ font-size:62px; font-weight:700; letter-spacing:-.03em;
+  line-height:1; margin-bottom:6px }}
+.ex-vs {{ text-align:center; color:var(--ink-3); font-size:13px;
+  font-weight:650; text-transform:uppercase; letter-spacing:.08em }}
+.ex-note {{ margin:16px auto 0; text-align:center; max-width:60ch;
+  font-size:14px }}
+
+/* player cards */
+.pcards {{ display:grid; gap:12px;
+  grid-template-columns:repeat(auto-fill,minmax(236px,1fr)) }}
+.pcard {{ background:var(--surface); border:1px solid var(--ring);
+  border-radius:14px; padding:13px 14px; overflow:hidden }}
+.pc-top {{ display:flex; gap:11px; align-items:center; margin-bottom:11px }}
+.pc-face {{ width:46px; height:46px; border-radius:50%; object-fit:cover;
+  background:var(--page); flex:none }}
+.pc-blank {{ background:var(--grid) }}
+.pc-id {{ min-width:0 }}
+.pc-name {{ font-size:14px; font-weight:650; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis }}
+.pc-meta {{ display:flex; align-items:center; gap:6px; margin-top:3px }}
+.pc-club {{ font-size:11.5px; color:var(--ink-3); white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis }}
+.pc-nums {{ display:flex; align-items:center; gap:9px }}
+.pc-n {{ display:flex; flex-direction:column }}
+.pc-lab {{ font-size:10px; text-transform:uppercase; letter-spacing:.07em;
+  color:var(--ink-3); font-weight:650 }}
+.pc-v {{ font-size:19px; font-weight:680; font-variant-numeric:tabular-nums }}
+.pc-arrow {{ color:var(--ink-3); font-size:15px }}
+.pc-delta {{ margin-left:auto; font-size:13px; font-weight:700;
+  padding:3px 9px; border-radius:20px; font-variant-numeric:tabular-nums }}
+.pc-delta.up {{ background:rgba(12,163,12,.14); color:var(--good) }}
+.pc-delta.down {{ background:rgba(208,59,59,.14); color:var(--crit) }}
 .note {{ font-size:13px; color:var(--ink-3); margin-top:10px; max-width:68ch }}
 ul {{ max-width:68ch; color:var(--ink-2); padding-left:20px }}
 li {{ margin-bottom:7px }}
@@ -834,6 +936,27 @@ a {{ color:var(--s-ncaa) }}
   ({by_lg.get('ncaa', 0)} NCAA, {by_lg.get('wnba', 0)} WNBA) ·
   senior FIBA 2025&ndash;2026 · fitted {built}</div>
 </header>
+
+<section class="explain">
+  <div class="ex-grid">
+    <div class="ex-box">
+      <div class="ex-cap">A 50% two-point shooter in the</div>
+      <div class="ex-lg" style="color:var(--s-ncaa)">NCAA</div>
+      <div class="ex-big">{ex_ncaa:.0f}%</div>
+      <div class="ex-cap">is what she shoots at FIBA</div>
+    </div>
+    <div class="ex-vs">vs</div>
+    <div class="ex-box">
+      <div class="ex-cap">A 50% two-point shooter in the</div>
+      <div class="ex-lg" style="color:var(--s-wnba)">WNBA</div>
+      <div class="ex-big">{ex_wnba:.0f}%</div>
+      <div class="ex-cap">is what she shoots at FIBA</div>
+    </div>
+  </div>
+  <p class="ex-note">Same player, same shot. College production flatters a
+  shooter by roughly eight points once she faces professionals; WNBA production
+  does not. That gap is what this page measures.</p>
+</section>
 
 <section>
   <h2>The answer</h2>
@@ -866,6 +989,16 @@ a {{ color:var(--s-ncaa) }}
   run as low as eight players. A breakdown, not a second set of coefficients.
   <strong>The free-throw control fails for NCAA forwards</strong>
   (&minus;8.7 on 14 players), so position splits are suggestive only.</p>
+</section>
+
+<section>
+  <h2>Who it happened to</h2>
+  <h3>NCAA players who dropped most on two-pointers</h3>
+  {cards_down}
+  <h3 style="margin-top:30px">WNBA players who gained most</h3>
+  {cards_up}
+  <p class="note">Illustration, not evidence &mdash; the extremes are the
+  thinnest samples. The coefficient is the middle of the cloud, not these.</p>
 </section>
 
 <section>
